@@ -77,12 +77,12 @@ $commit = Get-EvalString "CommitHash($id, address(`"$Relay`"), $pick, `"$salt`")
 Write-Host "3/5 relay1 joins round #$id (1 GNOT)..." -ForegroundColor Cyan
 Invoke-Tap "Join" @("$id", $commit) "1000000ugnot"
 
-Wait-Until $round.commitEnd "joining closes"
+Wait-Until ($round.commitEnd + 20) "joining closes"
 
 Write-Host "4/5 relay1 reveals its pick..." -ForegroundColor Cyan
 Invoke-Tap "Reveal" @("$id", "$pick", $salt)
 Write-Host ">>> NOW: on the site, press 'Reveal my pick'. <<<" -ForegroundColor Yellow
-Wait-Until ($round.revealEnd + 3) "reveal window"
+Wait-Until ($round.revealEnd + 20) "reveal window"
 
 Write-Host "5/5 settling the round..." -ForegroundColor Cyan
 Invoke-Tap "Settle" @("$id")
