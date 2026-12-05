@@ -14,6 +14,12 @@ export default function Me() {
   const [bump, setBump] = useState(0)
   const [g, gErr] = useLoad(() => (w.addr ? getGnome(w.addr) : Promise.resolve(undefined)), [w.addr, bump])
   const [stops] = useLoad(getStops)
+  // Which stops the chain already shows you've done (so only Visit is left).
+  const [ready] = useLoad(async () => {
+    if (!w.addr || !stops) return {} as Record<string, boolean>
+    const pairs = await Promise.all(stops.map(async (s) => [s.key, await isReady(s.checker, w.addr!).catch(() => false)] as const))
+    return Object.fromEntries(pairs)
+  }, [w.addr, stops, bump])
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)
   const [busy, setBusy] = useState('')
 
@@ -115,7 +121,8 @@ export default function Me() {
                       </div>
                       {!done && (
                         <div className="row">
-                          {guide?.action === 'stitch'
+                          {ready?.[s.key] ? <span className="check">Done in the app ✓ now press Visit</span>
+                            : guide?.action === 'stitch'
                             ? <button className="btn ghost small" onClick={stitch} disabled={!!busy}>{busy === 'stitch' ? 'Waiting…' : guide.label}</button>
                             : guide?.action === 'taproom'
                             ? <TaproomPanel addr={addr} run={run} busy={busy} />
