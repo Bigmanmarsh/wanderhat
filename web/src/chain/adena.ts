@@ -20,13 +20,17 @@ const friendly: Record<string, string> = {
   ADD_NETWORK_REJECTED: 'Adena needs the Onyx test network (onyx-1) added.',
 }
 
+const NEW_WALLET = 'The testnet does not know your wallet yet. Get free GNOT at faucet.gno.land (pick Onyx), send yourself 0.1 GNOT in Adena once, then try again.'
+
 function fail(r: AdenaRes): never {
-  throw new WalletError(r.type, friendly[r.type] ?? r.message ?? 'Adena returned an error')
+  console.warn('[adena]', r)
+  if (/InvalidPubKey|UnknownAddress|account.*not.*exist/i.test(JSON.stringify(r))) throw new WalletError('NEW_WALLET', NEW_WALLET)
+  throw new WalletError(r.type, friendly[r.type] ?? `Adena said: ${r.message || r.type || 'unknown error'}`)
 }
 
 export async function connect(): Promise<string> {
   const a = adena()
-  if (!a) throw new WalletError('NO_ADENA', 'Adena wallet is not installed.')
+  if (!a) throw new WalletError('NO_ADENA', 'Adena wallet is not installed in this browser.')
   const est = await a.AddEstablish('Wanderhat')
   if (est.status !== 'success' && est.type !== 'ALREADY_CONNECTED') fail(est)
   const net = await a.GetNetwork()

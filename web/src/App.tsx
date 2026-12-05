@@ -25,6 +25,12 @@ export default function App() {
           : <button className="btn small" onClick={w.connect} disabled={w.busy}>{w.busy ? 'Connecting…' : 'Connect Adena'}</button>}
       </header>
       <main>
+        {w.error && !w.addr && (
+          <div className="note note-error">
+            {w.error}{' '}
+            {w.error.includes('not installed') && <>Open this page in the browser where Adena is installed, or <Link to="/start">set it up</Link>.</>}
+          </div>
+        )}
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/me" element={<Me />} />

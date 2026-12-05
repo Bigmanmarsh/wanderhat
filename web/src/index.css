@@ -67,7 +67,7 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 24
 .gnome { border-radius: 22px; display: block; margin: 0 auto 12px; max-width: 100%; height: auto; box-shadow: 0 16px 50px #0009; }
 .stops { display: flex; flex-direction: column; gap: 10px; }
 .stop { display: flex; justify-content: space-between; gap: 16px; align-items: center; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
-.stop.done { opacity: .75; } .stop p { margin: 2px 0 0; }
+.stop.done { opacity: .75; } .stop .row { flex-wrap: nowrap; flex-shrink: 0; } .stop p { margin: 2px 0 0; }
 .check { color: var(--green); font-weight: 600; font-size: .9rem; margin-left: 6px; }
 .garden { width: 100%; border-radius: 22px; margin: 12px 0 20px; }
 .list { columns: 2; padding-left: 0; list-style: none; } .list li { margin: 6px 0; }
