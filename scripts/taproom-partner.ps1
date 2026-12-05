@@ -51,15 +51,27 @@ function Wait-Until($unix, $what) {
 $sec = Read-Host "Password for the Wanderhat keys" -AsSecureString
 $script:pw = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
 
-Write-Host "1/5 sending 3 GNOT from the deployer to relay1..." -ForegroundColor Cyan
-Invoke-Key "maketx send -to $Relay -send 3000000ugnot -gas-fee 100000ugnot -gas-wanted 2000000 wanderhat-deployer"
+Write-Host "1/5 sending 5 GNOT from the deployer to relay1..." -ForegroundColor Cyan
+Invoke-Key "maketx send -to $Relay -send 5000000ugnot -gas-fee 100000ugnot -gas-wanted 2000000 wanderhat-deployer"
 Start-Sleep -Seconds 6
 
-Write-Host "2/5 relay1 starts a round..." -ForegroundColor Cyan
-$id = [int]((Get-Query "vm/qeval" "$Tap.RoundCount()") -replace '[^\d]', '')
-Invoke-Tap "NewRound" @("$Window", "$Window", "0")
-Start-Sleep -Seconds 6
-$round = (Get-EvalString "RoundJSON($id)") | ConvertFrom-Json
+# Reuse relay1's own open round if it still has 2.5+ minutes to join; else start one.
+$count = [int]((Get-Query "vm/qeval" "$Tap.RoundCount()") -replace '[^\d]', '')
+$nowTs = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+$round = $null
+foreach ($r in ((Get-EvalString "RoundsJSON($([math]::Max(0, $count - 10)), 10)") | ConvertFrom-Json)) {
+  if ($r.creator -eq $Relay -and -not $r.settled -and $r.commitEnd -gt $nowTs + 150 -and -not ($r.entries | Where-Object { $_.addr -eq $Relay })) { $round = $r }
+}
+if ($round) {
+  $id = $round.id
+  Write-Host "2/5 reusing relay1's open round #$id" -ForegroundColor Cyan
+} else {
+  Write-Host "2/5 relay1 starts a round..." -ForegroundColor Cyan
+  $id = $count
+  Invoke-Tap "NewRound" @("$Window", "$Window", "0")
+  Start-Sleep -Seconds 6
+  $round = (Get-EvalString "RoundJSON($id)") | ConvertFrom-Json
+}
 
 $pick = Get-Random -Minimum 10 -Maximum 60
 $salt = -join ((1..32) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
