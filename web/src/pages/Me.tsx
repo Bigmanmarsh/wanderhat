@@ -63,6 +63,17 @@ export default function Me() {
     await call(addr, STITCH, 'Place', [String(x), String(y), String(c)], { gas: 30_000_000 })
   }, 'Stitch placed. Now press Visit to get your stamp.')
 
+  const register = () => {
+    const raw = window.prompt('Pick your name: 5 to 13 lowercase letters, a to z only (for example: marshall). We add "nym-" in front and 3 random digits at the end, as the chain requires.')
+    if (raw === null) return
+    const stem = raw.trim().toLowerCase()
+    if (!/^[a-z]{5,13}$/.test(stem)) { setMsg({ kind: 'error', text: 'Use 5 to 13 letters, a to z only, no spaces or numbers.' }); return }
+    if (/^(gl|g1|gno|atom|atone|photon|cosmos)/.test(stem)) { setMsg({ kind: 'error', text: 'Names cannot start with gl, g1, gno, atom, atone, photon or cosmos. Try another.' }); return }
+    const name = `nym-${stem}${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`
+    run('name', () => call(addr, 'gno.land/r/sys/namereg/v0', 'Register', [name], { gas: 40_000_000 }),
+      `You are now ${name}. Press Visit on the usernames stop.`)
+  }
+
   if (g === undefined && !gErr) return <Spinner />
 
   return (
@@ -105,6 +116,8 @@ export default function Me() {
                         <div className="row">
                           {guide?.action === 'stitch'
                             ? <button className="btn ghost small" onClick={stitch} disabled={!!busy}>{busy === 'stitch' ? 'Waiting…' : guide.label}</button>
+                            : guide?.action === 'name'
+                            ? <button className="btn ghost small" onClick={register} disabled={!!busy}>{busy === 'name' ? 'Waiting…' : guide.label}</button>
                             : guide?.url && <a className="btn ghost small" href={guide.url} target="_blank" rel="noreferrer">{guide.label}</a>}
                           <button className="btn small" onClick={() => visit(s)} disabled={!!busy}>{busy === s.key ? 'Checking…' : 'Visit'}</button>
                         </div>
