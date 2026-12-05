@@ -1,0 +1,22 @@
+export const CHAIN_ID = 'onyx-1'
+export const RPC = 'https://rpc.onyx.testnets.gno.land:443'
+export const GNOWEB = 'https://onyx.testnets.gno.land'
+export const FAUCET = 'https://faucet.gno.land'
+export const NS = 'g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6'
+export const HEARTH = `gno.land/r/${NS}/wanderhat/v0`
+
+export const web = (pkg: string) => GNOWEB + pkg.replace(/^gno\.land/, '')
+
+/** What a player does at each stop before asking the checker to stamp. */
+export type StopGuide = {
+  label: string // the button that does the app action, if we can do it here
+  action?: 'stitch'
+  url?: string // where to go when we cannot do it here
+  hint: string
+}
+
+export const GUIDES: Record<string, StopGuide> = {
+  hearthstitch: { label: 'Place a stitch for me', action: 'stitch', hint: 'One free stitch on the shared canvas. We pick a random cell and colour.' },
+  taproom: { label: 'Open Taproom', url: web('gno.land/r/g1vxsg6ht4nklaud70yaszcgkhc9ttancr9nlzzq/taproom/v2'), hint: 'Join a round, reveal your pick, and wait for it to settle. Then come back.' },
+  usernames: { label: 'Register a name', url: web('gno.land/r/sys/namereg/v0'), hint: 'Claim a gno.land username for your wallet. Then come back.' },
+}

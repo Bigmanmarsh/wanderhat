@@ -1,0 +1,36 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { gnomeImage } from '../chain/rpc'
+
+/** Runs an async loader; returns [data, error, reload]. */
+export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): [T | undefined, string, () => void] {
+  const [data, setData] = useState<T>()
+  const [err, setErr] = useState('')
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    let live = true
+    setErr('')
+    fn().then((d) => live && setData(d)).catch((e) => live && setErr(String(e?.message ?? e)))
+    return () => { live = false }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [...deps, n])
+  return [data, err, () => setN((x) => x + 1)]
+}
+
+export function GnomeImg({ addr, size = 240, bump = 0 }: { addr: string; size?: number; bump?: number }) {
+  const [src] = useLoad(() => gnomeImage(addr), [addr, bump])
+  return src
+    ? <img className="gnome" src={src} width={size} height={size} alt="gnome" />
+    : <div className="gnome ghost" style={{ width: size, height: size }} />
+}
+
+export const short = (a: string) => a.slice(0, 7) + '…' + a.slice(-4)
+
+export function Tier({ t }: { t: string }) {
+  return t ? <span className={`tier tier-${t.toLowerCase()}`}>{t}</span> : null
+}
+
+export function Note({ kind = 'info', children }: { kind?: 'info' | 'error' | 'ok'; children: ReactNode }) {
+  return <div className={`note note-${kind}`}>{children}</div>
+}
+
+export function Spinner() { return <span className="spin" aria-label="loading" /> }
