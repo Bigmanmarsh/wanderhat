@@ -55,33 +55,28 @@ Write-Host "1/5 sending 5 GNOT from the deployer to relay1..." -ForegroundColor 
 Invoke-Key "maketx send -to $Relay -send 5000000ugnot -gas-fee 100000ugnot -gas-wanted 2000000 wanderhat-deployer"
 Start-Sleep -Seconds 6
 
-# Reuse relay1's own open round if it still has 2.5+ minutes to join; else start one.
-$count = [int]((Get-Query "vm/qeval" "$Tap.RoundCount()") -replace '[^\d]', '')
-$nowTs = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+# Wait (up to 10 min) for a player's open round that relay1 is not in yet, then join it.
+Write-Host "2/5 waiting for you to start or join a round on the site..." -ForegroundColor Yellow
 $round = $null
-foreach ($r in ((Get-EvalString "RoundsJSON($([math]::Max(0, $count - 10)), 10)") | ConvertFrom-Json)) {
-  if ($r.creator -eq $Relay -and -not $r.settled -and $r.commitEnd -gt $nowTs + 150 -and -not ($r.entries | Where-Object { $_.addr -eq $Relay })) { $round = $r }
+for ($i = 0; $i -lt 120 -and -not $round; $i++) {
+  $count = [int]((Get-Query "vm/qeval" "$Tap.RoundCount()") -replace '[^\d]', '')
+  $nowTs = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+  foreach ($r in ((Get-EvalString "RoundsJSON($([math]::Max(0, $count - 10)), 10)") | ConvertFrom-Json)) {
+    $others = @($r.entries | Where-Object { $_.addr -ne $Relay })
+    $mine = @($r.entries | Where-Object { $_.addr -eq $Relay })
+    if (-not $r.settled -and $r.commitEnd -gt $nowTs + 20 -and $others.Count -gt 0 -and $mine.Count -eq 0) { $round = $r }
+  }
+  if (-not $round) { Start-Sleep -Seconds 5 }
 }
-if ($round) {
-  $id = $round.id
-  Write-Host "2/5 reusing relay1's open round #$id" -ForegroundColor Cyan
-} else {
-  Write-Host "2/5 relay1 starts a round..." -ForegroundColor Cyan
-  $id = $count
-  Invoke-Tap "NewRound" @("$Window", "$Window", "0")
-  Start-Sleep -Seconds 6
-  $round = (Get-EvalString "RoundJSON($id)") | ConvertFrom-Json
-}
-
+if (-not $round) { Write-Host "No round with a player found in 10 minutes. Run me again." -ForegroundColor Red; exit 1 }
+$id = $round.id
+Write-Host "found your round #$id" -ForegroundColor Green
 $pick = Get-Random -Minimum 10 -Maximum 60
 $salt = -join ((1..32) | ForEach-Object { '{0:x}' -f (Get-Random -Maximum 16) })
 $commit = Get-EvalString "CommitHash($id, address(`"$Relay`"), $pick, `"$salt`")"
 Write-Host "3/5 relay1 joins round #$id (1 GNOT)..." -ForegroundColor Cyan
 Invoke-Tap "Join" @("$id", $commit) "1000000ugnot"
 
-Write-Host ""
-Write-Host ">>> NOW: on the Wanderhat site, Taproom row, press 'Join round #$id'. <<<" -ForegroundColor Yellow
-Write-Host ""
 Wait-Until $round.commitEnd "joining closes"
 
 Write-Host "4/5 relay1 reveals its pick..." -ForegroundColor Cyan
