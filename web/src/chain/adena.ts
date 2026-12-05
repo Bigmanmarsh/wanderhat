@@ -60,13 +60,13 @@ export function panicText(s: string): string {
  */
 export async function call(
   caller: string, pkg: string, func: string, args: string[],
-  opts: { gas?: number; landed?: () => Promise<boolean> } = {},
+  opts: { gas?: number; send?: string; landed?: () => Promise<boolean> } = {},
 ): Promise<void> {
   const a = adena()
   if (!a) throw new WalletError('NO_ADENA', 'Adena wallet is not installed.')
   const gas = opts.gas ?? 60_000_000
   const res = await a.DoContract({
-    messages: [{ type: '/vm.m_call', value: { caller, send: '', max_deposit: '', pkg_path: pkg, func, args } }],
+    messages: [{ type: '/vm.m_call', value: { caller, send: opts.send ?? '', max_deposit: '', pkg_path: pkg, func, args } }],
     memo: 'wanderhat', gasWanted: gas, gasFee: Math.ceil(gas / 500),
   })
   if (res.status === 'success') return

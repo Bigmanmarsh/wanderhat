@@ -10,13 +10,13 @@ export const web = (pkg: string) => GNOWEB + pkg.replace(/^gno\.land/, '')
 /** What a player does at each stop before asking the checker to stamp. */
 export type StopGuide = {
   label: string // the button that does the app action, if we can do it here
-  action?: 'stitch' | 'name'
+  action?: 'stitch' | 'name' | 'taproom'
   url?: string // where to go when we cannot do it here
   hint: string
 }
 
 export const GUIDES: Record<string, StopGuide> = {
   hearthstitch: { label: 'Place a stitch for me', action: 'stitch', hint: 'One free stitch on the shared canvas. We pick a random cell and colour.' },
-  taproom: { label: 'Open Taproom', url: web('gno.land/r/g1vxsg6ht4nklaud70yaszcgkhc9ttancr9nlzzq/taproom/v2'), hint: 'Join a round, reveal your pick, and wait for it to settle. Then come back.' },
+  taproom: { label: 'Play a round', action: 'taproom', hint: 'A guessing game for 2+ players: closest to 2/3 of the average wins the pot. 1 GNOT to enter, refunded if fewer than 2 players reveal.' },
   usernames: { label: 'Register a name for me', action: 'name', hint: 'Claim a free gno.land username (it looks like nym-yourname123). Then press Visit.' },
 }

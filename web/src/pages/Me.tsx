@@ -4,6 +4,7 @@ import { useWallet } from '../wallet'
 import { call } from '../chain/adena'
 import { getGnome, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
 import { GUIDES, HEARTH } from '../chain/config'
+import TaproomPanel from '../components/Taproom'
 import { GnomeImg, Note, Spinner, Tier, useLoad } from '../components/ui'
 
 const STITCH = 'gno.land/r/g1ehtav8lrn8aw8fg2dcwr93ey4ulawvd5akf4mk/hearthstitch'
@@ -116,6 +117,8 @@ export default function Me() {
                         <div className="row">
                           {guide?.action === 'stitch'
                             ? <button className="btn ghost small" onClick={stitch} disabled={!!busy}>{busy === 'stitch' ? 'Waiting…' : guide.label}</button>
+                            : guide?.action === 'taproom'
+                            ? <TaproomPanel addr={addr} run={run} busy={busy} />
                             : guide?.action === 'name'
                             ? <button className="btn ghost small" onClick={register} disabled={!!busy}>{busy === 'name' ? 'Waiting…' : guide.label}</button>
                             : guide?.url && <a className="btn ghost small" href={guide.url} target="_blank" rel="noreferrer">{guide.label}</a>}
