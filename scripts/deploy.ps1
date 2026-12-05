@@ -8,6 +8,10 @@ $Repo   = Split-Path -Parent $PSScriptRoot
 $Remote = "https://rpc.onyx.testnets.gno.land:443"
 $Me     = "g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6"
 $Stage  = Join-Path $env:TEMP "wanderhat-deploy"
+# The keys were created from inside the Claude app, which keeps its own copy of
+# AppData. Point gnokey at that folder so it works from any terminal.
+$GnoHome = "C:\Users\USER\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\gno"
+if (-not (Test-Path "$GnoHome\data")) { $GnoHome = Join-Path $env:APPDATA "gno" }
 
 # folder -> on-chain path, in dependency order
 $Pkgs = @(
@@ -39,10 +43,20 @@ foreach ($p in $Pkgs) {
     Copy-Item -Destination $dst
 
   Write-Host "deploying $($p.Path) ..." -ForegroundColor Cyan
-  $pw | gnokey maketx addpkg -pkgdir $dst -pkgpath $p.Path `
-      -gas-fee 1000000ugnot -gas-wanted 900000000 -max-deposit 40000000ugnot `
-      -broadcast -chainid onyx-1 -remote $Remote -insecure-password-stdin wanderhat-deployer
-  if ($LASTEXITCODE -ne 0) { Write-Host "FAILED on $($p.Path). Copy the error above to Claude." -ForegroundColor Red; exit 1 }
+  # Feed the password with a bare "\n" (a PowerShell pipe would add "\r\n",
+  # and gnokey would treat the "\r" as part of the password).
+  $psi = New-Object System.Diagnostics.ProcessStartInfo
+  $psi.FileName = "C:\Users\USER\go\bin\gnokey.exe"
+  $psi.Arguments = "maketx addpkg -pkgdir `"$dst`" -pkgpath $($p.Path) " +
+      "-gas-fee 1000000ugnot -gas-wanted 900000000 -max-deposit 40000000ugnot " +
+      "-home `"$GnoHome`" -broadcast -chainid onyx-1 -remote $Remote -insecure-password-stdin wanderhat-deployer"
+  $psi.UseShellExecute = $false
+  $psi.RedirectStandardInput = $true
+  $proc = [System.Diagnostics.Process]::Start($psi)
+  $proc.StandardInput.Write($pw + "`n")
+  $proc.StandardInput.Close()
+  $proc.WaitForExit()
+  if ($proc.ExitCode -ne 0) { Write-Host "FAILED on $($p.Path). Copy the error above to Claude." -ForegroundColor Red; exit 1 }
 
   # wait until the package is live before deploying the next one that imports it
   for ($i = 0; $i -lt 30 -and -not (Test-OnChain $p.Path); $i++) { Start-Sleep -Seconds 5 }
