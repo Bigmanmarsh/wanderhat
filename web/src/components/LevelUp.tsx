@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { GnomeImg } from './ui'
+import { useLoad } from './ui'
+import { gnomeImage } from '../chain/rpc'
 
 // Same rules as gnomeart.LevelFor / LevelName on chain.
 export const LEVEL_NAMES = ['Wanderer', 'Regular', 'Veteran', 'Legend of the Tavern']
@@ -70,7 +71,7 @@ export default function LevelUp({ addr, from, to, stamps, onClose }: {
           ))}
         </div>
         <p className="lu-kicker">Level up!</p>
-        <div className="lu-gnome"><GnomeImg addr={addr} size={160} /></div>
+        <div className="lu-gnome"><OwnerGnome addr={addr} /></div>
         <div className="lu-level" aria-live="polite">
           <span className="lu-num" key={shown}>{shown}</span>
         </div>
@@ -89,4 +90,12 @@ export default function LevelUp({ addr, from, to, stamps, onClose }: {
       </div>
     </div>
   )
+}
+
+/** The owner's gnome picture from the chain; the Wanderhat hat while loading or if there's none yet. */
+function OwnerGnome({ addr }: { addr: string }) {
+  const [src] = useLoad(() => gnomeImage(addr), [addr])
+  return src
+    ? <img className="gnome" src={src} alt="your gnome" />
+    : <img className="gnome lu-hat" src="/hat.svg" alt="" />
 }
