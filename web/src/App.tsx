@@ -7,6 +7,7 @@ import Garden from './pages/Garden'
 import Stops from './pages/Stops'
 import GnomePage from './pages/GnomePage'
 import Start from './pages/Start'
+import Feedback from './components/Feedback'
 
 export default function App() {
   const w = useWallet()
@@ -44,6 +45,7 @@ export default function App() {
       <footer>
         Wanderhat runs on the Gno.land Onyx testnet. Every stamp is checked by the chain, not by this website.
       </footer>
+      <Feedback />
     </>
   )
 }

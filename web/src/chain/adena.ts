@@ -1,4 +1,5 @@
 import { CHAIN_ID, RPC } from './config'
+import { noteError } from '../lastError'
 
 type AdenaRes = { status: 'success' | 'failure'; type: string; message: string; data: any }
 type Adena = Record<string, (...a: any[]) => Promise<AdenaRes>> & { On?: (ev: string, cb: (x: any) => void) => void }
@@ -7,7 +8,7 @@ export const adena = (): Adena | undefined => (window as any).adena
 
 export class WalletError extends Error {
   kind: string
-  constructor(kind: string, msg: string) { super(msg); this.kind = kind }
+  constructor(kind: string, msg: string) { super(msg); this.kind = kind; noteError(`${kind}: ${msg}`) }
 }
 
 const friendly: Record<string, string> = {

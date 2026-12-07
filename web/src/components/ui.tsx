@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { gnomeImage } from '../chain/rpc'
+import { noteError } from '../lastError'
 
 /** Runs an async loader; returns [data, error, reload]. */
 export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): [T | undefined, string, () => void] {
@@ -9,7 +10,7 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[] = []): [T | und
   useEffect(() => {
     let live = true
     setErr('')
-    fn().then((d) => live && setData(d)).catch((e) => live && setErr(String(e?.message ?? e)))
+    fn().then((d) => live && setData(d)).catch((e) => { noteError(String(e?.message ?? e)); if (live) setErr(String(e?.message ?? e)) })
     return () => { live = false }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [...deps, n])

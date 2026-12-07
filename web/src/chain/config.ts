@@ -5,6 +5,9 @@ export const FAUCET = 'https://faucet.gno.land'
 export const NS = 'g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6'
 export const HEARTH = `gno.land/r/${NS}/wanderhat/v1`
 
+/** Where "Report a problem" sends people. Set repo once the public GitHub repo exists. */
+export const FEEDBACK = { xHandle: 'Mxrshxll_on_X', repo: '' }
+
 export const web = (pkg: string) => GNOWEB + pkg.replace(/^gno\.land/, '')
 
 /** What a player does at each stop before asking the checker to stamp. */
