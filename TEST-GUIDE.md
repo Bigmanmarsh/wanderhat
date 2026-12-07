@@ -63,7 +63,7 @@ Write down your tier: ____________
 | 3.4 | Open **Garden** | Your gnome is there, numbered, with its tier and stamps | [ ] |
 | 3.5 | Open **Home** | The numbers went up (1 gnome, 1 hatched, 3 stamps, 9 Founder spots left), and "Lately at the Hearth" shows your stamps | [ ] |
 | 3.6 | Open the on-chain page (link at the top of this guide) | The same Hearth, drawn by the chain itself: your gnome in "Newest gnomes" | [ ] |
-| 3.7 | On that page, click **Garden**, **Stops**, **Stats** | All load. **Stats** shows the rarity table and "Not team wallets" counts you | [ ] |
+| 3.7 | On that page, use the links in the line under the title (Home · Garden · Stops · Crawls · **Stats**), or open `:stats` directly: https://onyx.testnets.gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1:stats | All load. **Stats** shows the numbers and the rarity table. "Not team wallets" stays **0** for you, because your wallet is the team wallet. It only counts outside players | [ ] |
 | 3.8 | Open your gnome on-chain: add `:gnome/` + your address to the on-chain link | Traits list, stamps with block numbers, and what each app said, e.g. "username @nym-…" | [ ] |
 
 ---

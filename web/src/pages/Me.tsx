@@ -6,6 +6,7 @@ import { getGnome, getStops, isReady, stitchColor, type Stop } from '../chain/rp
 import { GUIDES, HEARTH } from '../chain/config'
 import TaproomPanel from '../components/Taproom'
 import { GnomeImg, Note, Spinner, Tier, useLoad } from '../components/ui'
+import LevelUp, { LEVEL_NAMES, useLevelUp } from '../components/LevelUp'
 
 const STITCH = 'gno.land/r/g1ehtav8lrn8aw8fg2dcwr93ey4ulawvd5akf4mk/hearthstitch'
 
@@ -22,6 +23,7 @@ export default function Me() {
   }, [w.addr, stops, bump])
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)
   const [busy, setBusy] = useState('')
+  const [jump, closeJump] = useLevelUp(w.addr ?? undefined, g ? g.level : undefined)
 
   if (!w.addr) {
     return (
@@ -86,6 +88,7 @@ export default function Me() {
   return (
     <>
       {msg && <Note kind={msg.kind}>{msg.text}</Note>}
+      {jump && <LevelUp addr={addr} from={jump.from} to={jump.to} stamps={g ? g.stamps.length : 0} onClose={closeJump} />}
       {gErr && <Note kind="error">Couldn't read the chain: {gErr}</Note>}
       {g === null ? (
         <section className="center card narrow">
@@ -106,7 +109,7 @@ export default function Me() {
           </div>
           <div>
             <h1>{g.hatched ? <>{g.founder && 'Founder '}<Tier t={g.tier} /> gnome</> : 'An egg, waiting to hatch'}</h1>
-            <p className="muted">Level {g.level} · {g.stamps.length} stamps · {g.items.length} items</p>
+            <p className="muted">Level {g.level} ({LEVEL_NAMES[Math.min(g.level, 3)]}) · {g.stamps.length} stamps · {g.items.length} items</p>
             <h2>Stops</h2>
             {!stops ? <Spinner /> : (
               <div className="stops">

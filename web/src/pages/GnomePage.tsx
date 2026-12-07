@@ -2,15 +2,18 @@ import { useParams, Link } from 'react-router-dom'
 import { getGnome } from '../chain/rpc'
 import { HEARTH, web } from '../chain/config'
 import { GnomeImg, Note, Spinner, Tier, useLoad, short } from '../components/ui'
+import LevelUp, { useLevelUp } from '../components/LevelUp'
 
 export default function GnomePage() {
   const { addr = '' } = useParams()
   const [g, err] = useLoad(() => getGnome(addr), [addr])
+  const [demo, closeDemo] = useLevelUp(undefined, undefined) // ?levelup=N preview only
   if (err) return <Note kind="error">{err}</Note>
   if (g === undefined) return <Spinner />
-  if (g === null) return <section className="card narrow center"><h1>No gnome here</h1><p>{short(addr)} hasn't joined yet. <Link to="/me">Get your own.</Link></p></section>
+  if (g === null) return <section className="card narrow center">{demo && <LevelUp addr={addr} from={demo.from} to={demo.to} stamps={0} onClose={closeDemo} />}<h1>No gnome here</h1><p>{short(addr)} hasn't joined yet. <Link to="/me">Get your own.</Link></p></section>
   return (
     <section className="me">
+      {demo && <LevelUp addr={addr} from={demo.from} to={demo.to} stamps={g.stamps.length} onClose={closeDemo} />}
       <div className="me-art"><GnomeImg addr={addr} size={300} /></div>
       <div>
         <h1>{g.hatched ? <>{g.founder && 'Founder '}<Tier t={g.tier} /> gnome</> : 'An unhatched egg'}</h1>
