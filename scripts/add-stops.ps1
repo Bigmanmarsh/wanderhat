@@ -1,4 +1,4 @@
-# Adds 6 new stops and the gnome NFT realm to Wanderhat v1 on onyx-1, with the wanderhat-deployer key:
+# Adds 5 new stops and the gnome NFT realm to Wanderhat v1 on onyx-1, with the wanderhat-deployer key:
 #   1. deploys each stop's checker realm (skips any already on chain)
 #   2. proposes the stop on the Hearth and approves it (skips any already open)
 # Asks for the key password once (it is never saved or shown).
@@ -16,7 +16,6 @@ if (-not (Test-Path "$GnoHome\data")) { $GnoHome = Join-Path $env:APPDATA "gno" 
 
 # key, name, app, item, category, how (how: at most 90 characters)
 $Stops = @(
-  @("gnoel",      "Gnoel advent calendar", "gno.land/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1", "spellscroll", "puzzles",   "Open a door on the Gnoel advent calendar and send a sealed guess"),
   @("undercroft", "Undercroft",            "gno.land/r/g1qxrget3ve4rcvg89m4cl39r5h6waxr5xy624ee/undercroft", "cellarkey",   "adventure", "Climb down the hatch into the Undercroft dungeon"),
   @("brinewar",   "Brinewar",              "gno.land/r/g1h4uze80ughjth8g3pv9dqmempg9j29zzktvql4/brinewar/v8", "anchorpin",  "games",     "Enlist as a captain: open or join a Brinewar sea battle"),
   @("tengen",     "Tengen Go",             "gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3",  "tilecharm",   "games",     "Play a game of Go on Tengen"),

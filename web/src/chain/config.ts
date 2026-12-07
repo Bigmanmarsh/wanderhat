@@ -25,7 +25,6 @@ export const GUIDES: Record<string, StopGuide> = {
   taproom: { label: 'Play a round', action: 'taproom', hint: 'A guessing game for 2+ players: closest to 2/3 of the average wins the pot. 1 GNOT to enter, refunded if fewer than 2 players reveal.' },
   usernames: { label: 'Register a name for me', action: 'name', hint: 'Claim a free gno.land username (it looks like nym-yourname123). Then press Visit.' },
   wugnot: { label: 'Wrap 0.1 GNOT for me', action: 'wrap', hint: 'Turn 0.1 GNOT into wugnot, the token other Gno apps trade. You keep it; unwrap any time.' },
-  gnoel: { label: 'Open Gnoël', url: 'https://moul.github.io/gno-contracts/advent/', hint: "Gnoël, the advent calendar by Gno.land's founder: open a door, solve the riddle, send a sealed guess." },
   undercroft: { label: 'Open Undercroft', url: web('gno.land/r/g1qxrget3ve4rcvg89m4cl39r5h6waxr5xy624ee/undercroft'), hint: 'A dungeon under the tavern. Press "Climb down the hatch" on its page.' },
   brinewar: { label: 'Open Brinewar', url: web('gno.land/r/g1h4uze80ughjth8g3pv9dqmempg9j29zzktvql4/brinewar/v8'), hint: 'A naval battle where nobody can lie. Open or join a battle to enlist as a captain.' },
   tengen: { label: 'Open Tengen', url: web('gno.land/r/g16v9vvxxrazds3h2sv54j4fpc6z5jjxzvd8ysdl/tengen/v3'), hint: 'Go, the board game, refereed by the chain. Play one game (a 9×9 board is quick).' },
