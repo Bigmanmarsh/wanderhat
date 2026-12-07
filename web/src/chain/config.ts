@@ -8,7 +8,7 @@ export const HEARTH = `gno.land/r/${NS}/wanderhat/v1`
 export const NFT = `gno.land/r/${NS}/wanderhat/nft/v1`
 
 /** Where "Report a problem" sends people. Set repo once the public GitHub repo exists. */
-export const FEEDBACK = { xHandle: 'Mxrshxll_on_X', repo: '' }
+export const FEEDBACK = { xHandle: 'Mxrshxll_on_X', repo: 'Bigmanmarsh/wanderhat' }
 
 export const web = (pkg: string) => GNOWEB + pkg.replace(/^gno\.land/, '')
 

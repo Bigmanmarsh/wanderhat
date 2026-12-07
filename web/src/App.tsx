@@ -1,3 +1,4 @@
+import { FEEDBACK } from './chain/config'
 import { NavLink, Route, Routes, Link } from 'react-router-dom'
 import { useWallet } from './wallet'
 import Home from './pages/Home'
@@ -52,6 +53,7 @@ export default function App() {
       </main>
       <footer>
         Wanderhat runs on the Gno.land Onyx testnet. Every stamp is checked by the chain, not by this website.
+        {' '}<a href={`https://github.com/${FEEDBACK.repo}`} target="_blank" rel="noreferrer">Code on GitHub</a>
       </footer>
       <Feedback />
     </>
