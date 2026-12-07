@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWallet } from '../wallet'
 import { call } from '../chain/adena'
-import { getCrawls, getGnome, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
-import { GUIDES, HEARTH } from '../chain/config'
+import { getCrawls, getGnome, nftOf, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
+import { GUIDES, HEARTH, NFT, web } from '../chain/config'
 import TaproomPanel from '../components/Taproom'
 import { GnomeImg, Note, Spinner, Tier, gnotText, useLoad } from '../components/ui'
 import LevelUp, { LEVEL_NAMES, useLevelUp } from '../components/LevelUp'
@@ -24,6 +24,7 @@ export default function Me() {
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)
   const [busy, setBusy] = useState('')
   const [crawls] = useLoad(getCrawls)
+  const [nft] = useLoad(() => (w.addr ? nftOf(w.addr) : Promise.resolve(null)), [w.addr, bump])
   const [jump, closeJump] = useLevelUp(w.addr ?? undefined, g ? g.level : undefined)
 
   if (!w.addr) {
@@ -73,6 +74,13 @@ export default function Me() {
     await call(addr, STITCH, 'Place', [String(x), String(y), String(c)], { gas: 30_000_000 })
   }, 'Stitch placed. Now press Visit to get your stamp.')
 
+  const wrap = () => run('wrap', () => call(addr, 'gno.land/r/gnoland/wugnot', 'Deposit', [], { gas: 40_000_000, send: '100000ugnot' }),
+    'Wrapped 0.1 GNOT. Now press Visit.')
+
+  const mintNft = () => run('nft', () => call(addr, NFT, 'Mint', [], {
+    gas: 80_000_000, landed: async () => !!(await nftOf(addr)),
+  }), 'Your gnome is now a soulbound NFT. Its picture keeps updating as it earns stamps.')
+
   const register = () => {
     const raw = window.prompt('Pick your name: 5 to 13 lowercase letters, a to z only (for example: marshall). We add "nym-" in front and 3 random digits at the end, as the chain requires.')
     if (raw === null) return
@@ -107,6 +115,11 @@ export default function Me() {
               <a className="btn ghost small" target="_blank" rel="noreferrer"
                 href={`https://x.com/intent/post?text=${encodeURIComponent(`My ${g.tier || 'new'} gnome is wandering through Gno.land 🎩`)}&url=${encodeURIComponent(location.origin + '/g/' + addr)}`}>Share on X</a>
             </p>
+            {g.hatched && nft === '' && (
+              <p><button className="btn small" onClick={mintNft} disabled={!!busy}>{busy === 'nft' ? 'Waiting…' : 'Make my gnome an NFT'}</button>
+                <br /><span className="muted small">Free apart from the fee. Soulbound: it stays yours and can't be sold.</span></p>
+            )}
+            {nft && <p className="small"><a href={web(NFT) + ':token/' + nft} target="_blank" rel="noreferrer">Soulbound NFT #{nft} ↗</a></p>}
           </div>
           <div>
             <h1>{g.hatched ? <>{g.founder && 'Founder '}<Tier t={g.tier} /> gnome</> : 'An egg, waiting to hatch'}</h1>
@@ -130,6 +143,8 @@ export default function Me() {
                             ? <button className="btn ghost small" onClick={stitch} disabled={!!busy}>{busy === 'stitch' ? 'Waiting…' : guide.label}</button>
                             : guide?.action === 'taproom'
                             ? <TaproomPanel addr={addr} run={run} busy={busy} />
+                            : guide?.action === 'wrap'
+                            ? <button className="btn ghost small" onClick={wrap} disabled={!!busy}>{busy === 'wrap' ? 'Waiting…' : guide.label}</button>
                             : guide?.action === 'name'
                             ? <button className="btn ghost small" onClick={register} disabled={!!busy}>{busy === 'name' ? 'Waiting…' : guide.label}</button>
                             : guide?.url && <a className="btn ghost small" href={guide.url} target="_blank" rel="noreferrer">{guide.label}</a>}

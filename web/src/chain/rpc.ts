@@ -1,4 +1,4 @@
-import { HEARTH, RPC } from './config'
+import { HEARTH, NFT, RPC } from './config'
 
 const enc = new TextEncoder()
 const hex = (s: string) => Array.from(enc.encode(s), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -132,3 +132,8 @@ export async function getCrawl(id: string): Promise<Crawl | null> {
 }
 
 export const crawlCount = async () => Number((await qeval(HEARTH, 'nextCrawlID')).match(/\d+/)?.[0] ?? 0)
+
+/** The wallet's gnome NFT id: "" if not minted, null if the NFT realm isn't live yet. */
+export async function nftOf(addr: string): Promise<string | null> {
+  try { return await qevalString(NFT, `TokenOf(address(${goStr(addr)}))`) } catch { return null }
+}

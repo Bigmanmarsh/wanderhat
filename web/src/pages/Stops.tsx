@@ -19,7 +19,7 @@ export default function Stops() {
               <p>{GUIDES[s.key]?.hint ?? s.how}</p>
               <p className="muted small">{s.claims} gnomes stamped here</p>
               <div className="row">
-                <a className="btn ghost small" href={web(s.app)} target="_blank" rel="noreferrer">Open the app</a>
+                <a className="btn ghost small" href={GUIDES[s.key]?.url ?? web(s.app)} target="_blank" rel="noreferrer">Open the app</a>
                 <a className="btn ghost small" href={web(s.checker) + '$source'} target="_blank" rel="noreferrer">Read the checker</a>
               </div>
             </div>
