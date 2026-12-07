@@ -167,3 +167,29 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 24
 .wm-menu > button:hover, .wm-menu > a:hover { background: var(--bg2); }
 .wm-out { color: var(--err) !important; }
 .wm-note { margin: 6px 2px 0; color: var(--muted); font-size: .75rem; line-height: 1.4; }
+
+/* ---- crawls ---- */
+.crawl-card { color: var(--ink); text-decoration: none; display: block; transition: border-color .15s, transform .15s; }
+.crawl-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.crawl-card h3 { margin: 6px 0; }
+.reward { color: var(--accent); font-weight: 700; }
+.check.big { font-size: 1.1rem; margin: 0; }
+.route { padding-left: 22px; } .route li { margin: 10px 0; } .route li p { margin: 2px 0 0; }
+.route li.got::marker { color: var(--green); }
+.inp { background: var(--bg2); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; }
+.inp:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.fld { display: block; font-weight: 600; margin: 14px 0 6px; } .fld .inp { display: block; width: 100%; box-sizing: border-box; margin-top: 6px; font-weight: 400; }
+.fld.row { display: flex; font-weight: 400; }
+.picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.pick { display: inline-flex; align-items: center; gap: 6px; background: var(--bg2); color: var(--ink); border: 1px solid var(--line);
+  border-radius: 999px; padding: 6px 14px; font: inherit; cursor: pointer; }
+.pick.on { border-color: var(--accent); color: var(--accent); }
+.pick-n { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--accent-ink); font-size: .75rem; font-weight: 800; }
+/* ---- what's next ---- */
+.next { margin-top: 22px; } .next h2 { margin-bottom: 8px; }
+.next-list { display: flex; flex-direction: column; gap: 8px; }
+.next-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+.next-item p { margin: 0; }
+.lvl-bar { height: 8px; background: var(--bg2); border-radius: 99px; overflow: hidden; margin: 6px 0 2px; }
+.lvl-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #ffd97a); border-radius: 99px; transition: width .6s; }
+.next-item .btn { white-space: nowrap; flex-shrink: 0; }

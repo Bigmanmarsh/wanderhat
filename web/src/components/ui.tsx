@@ -35,3 +35,24 @@ export function Note({ kind = 'info', children }: { kind?: 'info' | 'error' | 'o
 }
 
 export function Spinner() { return <span className="spin" aria-label="loading" /> }
+
+export type Msg = { kind: 'ok' | 'error' | 'info'; text: string } | null
+
+/** One wallet action at a time, with a status note. after() runs on success. */
+export function useRunner(after?: () => void) {
+  const [msg, setMsg] = useState<Msg>(null)
+  const [busy, setBusy] = useState('')
+  async function run(label: string, fn: () => Promise<void>, okText: string) {
+    setBusy(label); setMsg({ kind: 'info', text: 'Confirm in Adena…' })
+    try {
+      await fn()
+      setMsg(okText ? { kind: 'ok', text: okText } : null)
+      after?.()
+    } catch (e) {
+      setMsg({ kind: 'error', text: (e as Error).message })
+    } finally { setBusy('') }
+  }
+  return { msg, setMsg, busy, run }
+}
+
+export const gnotText = (ugnot: number) => (ugnot / 1e6).toLocaleString(undefined, { maximumFractionDigits: 6 })

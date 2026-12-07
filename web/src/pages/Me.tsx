@@ -2,10 +2,10 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWallet } from '../wallet'
 import { call } from '../chain/adena'
-import { getGnome, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
+import { getCrawls, getGnome, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
 import { GUIDES, HEARTH } from '../chain/config'
 import TaproomPanel from '../components/Taproom'
-import { GnomeImg, Note, Spinner, Tier, useLoad } from '../components/ui'
+import { GnomeImg, Note, Spinner, Tier, gnotText, useLoad } from '../components/ui'
 import LevelUp, { LEVEL_NAMES, useLevelUp } from '../components/LevelUp'
 
 const STITCH = 'gno.land/r/g1ehtav8lrn8aw8fg2dcwr93ey4ulawvd5akf4mk/hearthstitch'
@@ -23,6 +23,7 @@ export default function Me() {
   }, [w.addr, stops, bump])
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)
   const [busy, setBusy] = useState('')
+  const [crawls] = useLoad(getCrawls)
   const [jump, closeJump] = useLevelUp(w.addr ?? undefined, g ? g.level : undefined)
 
   if (!w.addr) {
@@ -140,9 +141,50 @@ export default function Me() {
                 })}
               </div>
             )}
+            {g.hatched && <WhatsNext stamps={g.stamps.length} level={g.level} claimable={g.claimable}
+              stopsLeft={stops ? stops.filter((s) => s.active && !g.stamps.includes(s.key)).length : 0}
+              crawls={crawls?.filter((c) => !c.private && !c.hidden && !g.crawls.includes(c.id)) ?? []}
+              onCollect={() => run('claim', () => call(addr, HEARTH, 'ClaimReward', [], { gas: 30_000_000 }), 'Collected. The GNOT is in your wallet.')}
+              busy={!!busy} />}
           </div>
         </section>
       )}
     </>
+  )
+}
+
+const LEVEL_AT = [0, 3, 7, 13]
+
+/** After the first stamps: always something to do next. */
+function WhatsNext({ stamps, level, claimable, stopsLeft, crawls, onCollect, busy }: {
+  stamps: number; level: number; claimable: number; stopsLeft: number
+  crawls: { id: string; title: string; perFinish: number; pool: number }[]
+  onCollect: () => void; busy: boolean
+}) {
+  const next = LEVEL_AT[level + 1]
+  const from = LEVEL_AT[level]
+  const pct = next ? Math.round(((stamps - from) / (next - from)) * 100) : 100
+  const paid = crawls.filter((c) => c.perFinish > 0 && c.pool >= c.perFinish)
+  return (
+    <section className="next">
+      <h2>What's next</h2>
+      <div className="next-list">
+        <div className="next-item"><div style={{ flex: 1 }}>
+          <p><b>{next ? `Level ${level + 1}: ${LEVEL_NAMES[level + 1]}` : 'Top level reached'}</b></p>
+          <div className="lvl-bar"><i style={{ width: `${Math.max(4, Math.min(100, pct))}%` }} /></div>
+          <p className="muted small">{next ? `${stamps} of ${next} stamps. ${stopsLeft > 0 ? `Stamp the ${stopsLeft} stop${stopsLeft === 1 ? '' : 's'} above.` : 'You have every stop so far. New stops arrive as more Gno apps join.'}` : 'Your gnome is a Legend of the Tavern.'}</p>
+        </div></div>
+        {claimable > 0 && (
+          <div className="next-item"><p><b>You earned {gnotText(claimable)} GNOT</b> from crawls.</p>
+            <button className="btn small" onClick={onCollect} disabled={busy}>Collect</button></div>
+        )}
+        <div className="next-item"><p><b>Play a Taproom round.</b> <span className="muted small">Win GNOT by guessing 2/3 of the average.</span></p>
+          <Link className="btn ghost small" to="/taproom">Play</Link></div>
+        <div className="next-item"><p><b>{paid.length ? `${paid.length} crawl${paid.length === 1 ? '' : 's'} paying GNOT` : crawls.length ? `${crawls.length} crawl${crawls.length === 1 ? '' : 's'} to walk` : 'Walk a crawl'}.</b> <span className="muted small">Routes through several stops.</span></p>
+          <Link className="btn ghost small" to="/crawls">See crawls</Link></div>
+        <div className="next-item"><p><b>Make a crawl for your friends.</b> <span className="muted small">Pick stops, add a reward, share the link.</span></p>
+          <Link className="btn ghost small" to="/crawls/new">Make one</Link></div>
+      </div>
+    </section>
   )
 }

@@ -100,3 +100,35 @@ export async function stitchColor(x: number, y: number): Promise<number> {
   const raw = await qeval('gno.land/r/g1ehtav8lrn8aw8fg2dcwr93ey4ulawvd5akf4mk/hearthstitch', `ColorAt(${x}, ${y})`)
   return Number(raw.match(/-?\d+/)?.[0] ?? -1)
 }
+
+export type Crawl = {
+  id: string; owner: string; title: string; stops: string[]; private: boolean; hidden: boolean
+  invitees: string[]; created: number; pool: number; perFinish: number; joined: number; finishers: string[]
+}
+
+// The Hearth has no CrawlsJSON getter, but a read query may run a small
+// function inside the realm, so we build the JSON there (read-only, no fee).
+const CRAWL_FN = [
+  'func(c *crawl) string {',
+  'l := func(xs []string) string { s := ""; for i, x := range xs { if i > 0 { s += "," }; s += q(x) }; return "[" + s + "]" };',
+  'b := func(v bool) string { if v { return "true" }; return "false" };',
+  'return "{\\"id\\":" + q(c.ID) + ",\\"owner\\":" + q(c.Owner) + ",\\"title\\":" + q(c.Title) + ",\\"stops\\":" + l(c.Stops) +',
+  '",\\"private\\":" + b(c.Private) + ",\\"hidden\\":" + b(c.Hidden) + ",\\"invitees\\":" + l(c.Invitees) +',
+  '",\\"created\\":" + itoa64(c.Created) + ",\\"pool\\":" + itoa64(c.Pool) + ",\\"perFinish\\":" + itoa64(c.PerFinish) +',
+  '",\\"joined\\":" + itoa(c.Joined) + ",\\"finishers\\":" + l(c.Finishers) + "}" }',
+].join(' ')
+
+/** Newest crawls first (up to 60), including private ones; filter on the page. */
+export async function getCrawls(): Promise<Crawl[]> {
+  const expr = `func() string { f := ${CRAWL_FN}; s := ""; n := 0; for i := len(crawlOrder) - 1; i >= 0 && n < 60; i-- { if n > 0 { s += "," }; s += f(getCrawl(crawlOrder[i])); n++ }; return "[" + s + "]" }()`
+  return JSON.parse(await qevalString(HEARTH, expr))
+}
+
+export async function getCrawl(id: string): Promise<Crawl | null> {
+  if (!/^\d+$/.test(id)) return null
+  const expr = `func() string { c := getCrawl(${goStr(id)}); if c == nil { return "null" }; f := ${CRAWL_FN}; return f(c) }()`
+  const s = await qevalString(HEARTH, expr)
+  return s === 'null' ? null : JSON.parse(s)
+}
+
+export const crawlCount = async () => Number((await qeval(HEARTH, 'nextCrawlID')).match(/\d+/)?.[0] ?? 0)

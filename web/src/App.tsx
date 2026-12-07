@@ -6,6 +6,8 @@ import Garden from './pages/Garden'
 import Stops from './pages/Stops'
 import GnomePage from './pages/GnomePage'
 import Start from './pages/Start'
+import TaproomPage from './pages/TaproomPage'
+import { CrawlList, CrawlNew, CrawlView } from './pages/Crawls'
 import Feedback from './components/Feedback'
 import WalletMenu from './components/WalletMenu'
 
@@ -18,6 +20,8 @@ export default function App() {
         <nav>
           <NavLink to="/me">My gnome</NavLink>
           <NavLink to="/stops">Stops</NavLink>
+          <NavLink to="/crawls">Crawls</NavLink>
+          <NavLink to="/taproom">Taproom</NavLink>
           <NavLink to="/garden">Garden</NavLink>
           <NavLink to="/start">How to start</NavLink>
         </nav>
@@ -37,6 +41,10 @@ export default function App() {
           <Route path="/me" element={<Me />} />
           <Route path="/stops" element={<Stops />} />
           <Route path="/garden" element={<Garden />} />
+          <Route path="/taproom" element={<TaproomPage />} />
+          <Route path="/crawls" element={<CrawlList />} />
+          <Route path="/crawls/new" element={<CrawlNew />} />
+          <Route path="/crawls/:id" element={<CrawlView />} />
           <Route path="/g/:addr" element={<GnomePage />} />
           <Route path="/start" element={<Start />} />
           <Route path="*" element={<p>Page not found. <Link to="/">Back to the Hearth</Link></p>} />
