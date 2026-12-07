@@ -1,6 +1,5 @@
 import { NavLink, Route, Routes, Link } from 'react-router-dom'
 import { useWallet } from './wallet'
-import { short } from './components/ui'
 import Home from './pages/Home'
 import Me from './pages/Me'
 import Garden from './pages/Garden'
@@ -8,6 +7,7 @@ import Stops from './pages/Stops'
 import GnomePage from './pages/GnomePage'
 import Start from './pages/Start'
 import Feedback from './components/Feedback'
+import WalletMenu from './components/WalletMenu'
 
 export default function App() {
   const w = useWallet()
@@ -22,7 +22,7 @@ export default function App() {
           <NavLink to="/start">How to start</NavLink>
         </nav>
         {w.addr
-          ? <span className="addr" title={w.addr}>● {short(w.addr)}</span>
+          ? <WalletMenu />
           : <button className="btn small" onClick={w.connect} disabled={w.busy}>{w.busy ? 'Connecting…' : 'Connect Adena'}</button>}
       </header>
       <main>
