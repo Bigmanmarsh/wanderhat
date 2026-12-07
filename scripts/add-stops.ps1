@@ -30,7 +30,19 @@ function Query($path, $data) {
   $d = $r.result.response.ResponseBase.Data
   if ($d) { return [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($d)) } else { return "" }
 }
-function Test-OnChain($p) { return [bool](Query "vm/qfile" $p) }
+# Since about 7 Dec 10:10 UTC the public RPC cannot see newly added packages
+# (they exist: calls to them succeed), so also ask the indexer whether a
+# successful add_package for this path happened.
+function Test-OnChain($p) {
+  if ([bool](Query "vm/qfile" $p)) { return $true }
+  $q = '{ getTransactions(where:{success:{eq:true}, messages:{typeUrl:{eq:"add_package"}, value:{MsgAddPackage:{package:{path:{eq:"' + $p + '"}}}}}}){ hash } }'
+  $body = @{ query = $q } | ConvertTo-Json -Compress
+  try {
+    $r = Invoke-RestMethod -Method Post -Uri "https://indexer.onyx.testnets.gno.land/graphql/query" -ContentType "application/json" -Body $body
+    $t = $r.data.getTransactions
+    return ($null -ne $t) -and (@($t).Count -gt 0)
+  } catch { return $false }
+}
 function Test-StopOpen($key) { return (Query "vm/qeval" "$Hearth.StopActive(`"$key`")") -like "(true*" }
 
 function Invoke-Gnokey($argLine) {

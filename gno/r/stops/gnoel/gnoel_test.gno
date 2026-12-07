@@ -14,7 +14,7 @@ func TestVisit(cur realm, t *testing.T) {
 	alice := testutils.TestAddress("alice")
 	uassert.False(t, Ready(alice))
 	testing.SetRealm(testing.NewUserRealm(alice))
-	uassert.AbortsWithMessage(t, cur, "send a guess on the Gnoël advent calendar first", func() { Visit(cross(cur)) })
+	uassert.AbortsWithMessage(t, cur, "send a guess on the Gnoel advent calendar first", func() { Visit(cross(cur)) })
 
 	app.SetProgress(cross(cur), alice.String(), "03100")
 	uassert.True(t, Ready(alice))

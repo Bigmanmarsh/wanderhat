@@ -12,7 +12,7 @@ import (
 
 const stopKey = "gnoel"
 
-// Visit checks your Gnoël advent record and stamps your gnome.
+// Visit checks your Gnoel advent record and stamps your gnome.
 func Visit(cur realm) {
 	prev := cur.Previous()
 	if !prev.IsUserCall() {
@@ -21,7 +21,7 @@ func Visit(cur realm) {
 	who := prev.Address()
 	ok, evidence := check(who)
 	if !ok {
-		panic("send a guess on the Gnoël advent calendar first")
+		panic("send a guess on the Gnoel advent calendar first")
 	}
 	hearth.Stamp(cross(cur), stopKey, evidence)
 }
@@ -33,8 +33,8 @@ func Ready(addr address) bool {
 }
 
 func Render(path string) string {
-	return "# Wanderhat stop: Gnoël advent\n\nOpen a door on the Gnoël advent calendar and send a sealed guess on [Gnoël advent](/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1).\n\n" +
-		"Then call [Visit](/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/gnoel/v1$help&func=Visit) from the same wallet. " +
+	return "# Wanderhat stop: Gnoel advent\n\nOpen a door on the Gnoel advent calendar and send a sealed guess on [Gnoel advent](/r/g1f4k94fjje9tpeekkrnyv2qc7stwxdqp9vcfjg8/advent/v1).\n\n" +
+		"Then call [Visit](/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/gnoel/v2$help&func=Visit) from the same wallet. " +
 		"Your gnome gets its item at [the Hearth](/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1).\n"
 }
 
