@@ -57,7 +57,8 @@ export default function Me() {
   }), 'Welcome! Your egg is here. Visit a stop to hatch it.')
 
   const visit = (s: Stop) => run(s.key, async () => {
-    if (!(await isReady(s.checker, addr))) {
+    // null = the read failed (the public RPC sometimes can't see new realms); let the chain decide.
+    if ((await isReady(s.checker, addr).catch(() => null)) === false) {
       throw new Error(`The chain doesn't show you at ${s.name} yet. ${GUIDES[s.key]?.hint ?? s.how}`)
     }
     await call(addr, s.checker, 'Visit', [], {
