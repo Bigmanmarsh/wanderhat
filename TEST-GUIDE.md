@@ -84,13 +84,12 @@ You're a judge looking for holes. Every one of these should fail **with a clear 
 | 4.8 | Lock Adena, then click any button | A message to unlock Adena | [ ] |
 | 4.9 | Switch Adena to a network that isn't Onyx, then reload | The site asks to switch back to Onyx | [ ] |
 | 4.10 | Go to https://wanderhat.vercel.app/nothing-here | "Page not found" with a link home | [ ] |
-
-Switch Adena back to your main account when you're done.
-
 | 4.11 | Click **Report a problem** (bottom right, on every page). Pick a type and write one line | A short form. "See exactly what we'll send" shows your page, wallet, browser and any recent errors, and nothing else | [ ] |
 | 4.12 | Press **Copy the full report**, then paste it into Notepad | The whole report pastes in | [ ] |
 | 4.13 | Press **Post it on X to @Mxrshxll_on_X** (you don't have to post) | X opens with a short ready-made post that tags you | [ ] |
 | 4.14 | Press **Esc**, or click outside the form | The form closes | [ ] |
+
+Switch Adena back to your main account when you're done.
 
 ---
 
@@ -132,7 +131,7 @@ Answer honestly. These answers decide what we fix before 16 Dec.
 | 4 | | | | | |
 | 5 | | | | | |
 
-When you're done, send Claude this table. Players use the **Report a problem** button instead (or just screenshots plus one line each), and we'll fix them in order.
+When you're done, send Claude this table (or just screenshots plus one line each), and we'll fix them in order. Other players use the **Report a problem** button instead.
 
 ---
 
