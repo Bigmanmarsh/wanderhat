@@ -3,7 +3,7 @@ export const RPC = 'https://rpc.onyx.testnets.gno.land:443'
 export const GNOWEB = 'https://onyx.testnets.gno.land'
 export const FAUCET = 'https://faucet.gno.land'
 export const NS = 'g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6'
-export const HEARTH = `gno.land/r/${NS}/wanderhat/v0`
+export const HEARTH = `gno.land/r/${NS}/wanderhat/v1`
 
 export const web = (pkg: string) => GNOWEB + pkg.replace(/^gno\.land/, '')
 

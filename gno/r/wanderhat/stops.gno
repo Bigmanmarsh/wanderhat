@@ -16,9 +16,15 @@ type stop struct {
 	Category string
 	How      string // one line: what counts as a visit
 	Active   bool
+	Approved bool // false while the proposal waits for a curator
 	Claims   int
 	Proposer string
 }
+
+const (
+	maxStops   = 200 // approved stops
+	maxPending = 20  // proposals waiting for a curator at once
+)
 
 var (
 	owner    string
@@ -27,12 +33,13 @@ var (
 	team     = avl.NewTree() // addr -> true (excluded from public counts)
 	stops    = avl.NewTree() // key -> *stop
 	stopList []string        // keys, in listing order
+	nPending int             // proposals not yet approved
 )
 
 const checkerBase = "gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/"
 
 // seedStops opens the first stops at deploy time. Each checker realm lives
-// at stops/<key>/v0 and is deployed after this realm.
+// at stops/<key>/v1 and is deployed after this realm.
 func seedStops() {
 	seed("usernames", "Gno.land usernames", "gno.land/r/sys/users", "nametag", "identity", "Register a gno.land username")
 	seed("taproom", "Taproom", "gno.land/r/g1vxsg6ht4nklaud70yaszcgkhc9ttancr9nlzzq/taproom/v2", "tankard", "games", "Play and settle one Taproom round")
@@ -40,8 +47,8 @@ func seedStops() {
 }
 
 func seed(key, name, app, item, category, how string) {
-	stops.Set(key, &stop{Key: key, Name: name, App: app, Checker: checkerBase + key + "/v0",
-		Item: item, Category: category, How: how, Active: true, Proposer: owner})
+	stops.Set(key, &stop{Key: key, Name: name, App: app, Checker: checkerBase + key + "/v1",
+		Item: item, Category: category, How: how, Active: true, Approved: true, Proposer: owner})
 	stopList = append(stopList, key)
 }
 
@@ -78,6 +85,7 @@ func assertCurator(cur realm) {
 
 // ProposeStop lets anyone suggest a stop. It stays inactive until a curator
 // approves it. checker is the realm that will verify visits and call Stamp.
+// At most maxPending proposals wait at once; curators reject spam.
 func ProposeStop(cur realm, key, name, app, checker, item, category, how string) {
 	prev := cur.Previous()
 	if !prev.IsUserCall() {
@@ -92,7 +100,10 @@ func ProposeStop(cur realm, key, name, app, checker, item, category, how string)
 	if !gnomeart.HasItem(item) {
 		panic("unknown item: " + item)
 	}
-	if len(stopList) >= 200 {
+	if nPending >= maxPending {
+		panic("too many stops are waiting for a curator; try again later")
+	}
+	if len(stopList)-nPending >= maxStops {
 		panic("stop list is full")
 	}
 	st := &stop{
@@ -110,6 +121,7 @@ func ProposeStop(cur realm, key, name, app, checker, item, category, how string)
 	}
 	stops.Set(key, st)
 	stopList = append(stopList, key)
+	nPending++
 	chain.Emit("StopProposed", "stop", key, "checker", st.Checker)
 }
 
@@ -120,18 +132,41 @@ func ApproveStop(cur realm, key string) {
 	if st == nil {
 		panic("no such stop")
 	}
+	if !st.Approved {
+		st.Approved = true
+		nPending--
+	}
 	st.Active = true
 	chain.Emit("StopApproved", "stop", key)
 	note("New stop open: " + st.Name)
 }
 
-// SetStopActive turns a stop on or off (curators only), e.g. when its app
-// moves to a new version.
+// RejectStop deletes a proposal that was never approved (curators only), so
+// spam cannot fill the waiting list for good.
+func RejectStop(cur realm, key string) {
+	assertCurator(cur)
+	st := getStop(key)
+	if st == nil || st.Approved {
+		panic("only a waiting proposal can be rejected")
+	}
+	stops.Remove(key)
+	for i, k := range stopList {
+		if k == key {
+			stopList = append(stopList[:i], stopList[i+1:]...)
+			break
+		}
+	}
+	nPending--
+	chain.Emit("StopRejected", "stop", key)
+}
+
+// SetStopActive turns an approved stop on or off (curators only), e.g. when
+// its app moves to a new version.
 func SetStopActive(cur realm, key string, active bool) {
 	assertCurator(cur)
 	st := getStop(key)
-	if st == nil {
-		panic("no such stop")
+	if st == nil || !st.Approved {
+		panic("no such approved stop")
 	}
 	st.Active = active
 }
@@ -143,7 +178,11 @@ func SetChecker(cur realm, key, checker string) {
 	if st == nil {
 		panic("no such stop")
 	}
-	st.Checker = cleanPath(checker)
+	p := cleanPath(checker)
+	if p == "" {
+		panic("bad checker path")
+	}
+	st.Checker = p
 }
 
 // AddCurator / RemoveCurator (owner only).

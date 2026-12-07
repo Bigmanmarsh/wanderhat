@@ -20,8 +20,8 @@ var (
 )
 
 const (
-	taproomChecker = "gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/taproom/v0"
-	stitchChecker  = "gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/hearthstitch/v0"
+	taproomChecker = "gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/taproom/v1"
+	stitchChecker  = "gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/hearthstitch/v1"
 	fakeChecker    = "gno.land/r/mallory/fakechecker"
 )
 
@@ -142,14 +142,16 @@ func TestWanderhat(cur realm, t *testing.T) {
 	testing.SetOriginSend(nil)
 	uassert.Equal(t, int64(3000000), getCrawl(id).Pool)
 
-	// alice already holds both stamps, so joining finishes the crawl at once
+	// alice already holds both stamps: joining finishes the crawl at once,
+	// but the pool only pays gnomes that walked at least one stop after joining
 	testing.SetRealm(testing.NewUserRealm(alice))
 	JoinCrawl(cross(cur), id)
 	uassert.True(t, FinishedCrawl(a, id))
-	uassert.Equal(t, int64(1000000), ClaimableOf(a))
+	uassert.Equal(t, int64(0), ClaimableOf(a))
+	uassert.Equal(t, int64(3000000), getCrawl(id).Pool)
 	uassert.AbortsWithMessage(t, cur, "already on this crawl", func() { JoinCrawl(cross(cur), id) })
 
-	// carol finishes by walking: join first, stamp later
+	// carol finishes by walking: join first, stamp later, and is paid
 	testing.SetRealm(testing.NewUserRealm(carol))
 	JoinCrawl(cross(cur), id)
 	uassert.False(t, FinishedCrawl(carol.String(), id))
@@ -157,22 +159,23 @@ func TestWanderhat(cur realm, t *testing.T) {
 	testing.SetRealm(testing.NewCodeRealm(taproomChecker))
 	Stamp(cross(cur), "taproom", "")
 	uassert.True(t, FinishedCrawl(carol.String(), id))
-	uassert.Equal(t, int64(1000000), getCrawl(id).Pool)
+	uassert.Equal(t, int64(1000000), ClaimableOf(carol.String()))
+	uassert.Equal(t, int64(2000000), getCrawl(id).Pool)
 
 	// claim pays real coins
 	realmAddr := chain.PackageAddress(selfPath)
 	testing.IssueCoins(realmAddr, chain.Coins{chain.NewCoin("ugnot", 3000000)})
-	testing.SetRealm(testing.NewUserRealm(alice))
+	testing.SetRealm(testing.NewUserRealm(carol))
 	ClaimReward(cross(cur))
-	uassert.Equal(t, int64(0), ClaimableOf(a))
+	uassert.Equal(t, int64(0), ClaimableOf(carol.String()))
 	bk := banker.NewReadonlyBanker()
-	uassert.Equal(t, int64(1000000), bk.GetCoins(alice).AmountOf("ugnot"))
+	uassert.Equal(t, int64(1000000), bk.GetCoins(carol).AmountOf("ugnot"))
 	uassert.AbortsWithMessage(t, cur, "nothing to claim", func() { ClaimReward(cross(cur)) })
 
 	// owner closes rewards and gets the rest back
 	testing.SetRealm(testing.NewUserRealm(bob))
 	CloseRewards(cross(cur), id)
-	uassert.Equal(t, int64(1000000), ClaimableOf(bob.String()))
+	uassert.Equal(t, int64(2000000), ClaimableOf(bob.String()))
 
 	// private crawls
 	testing.SetRealm(testing.NewUserRealm(bob))

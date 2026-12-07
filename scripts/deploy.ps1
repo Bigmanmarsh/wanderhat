@@ -1,4 +1,4 @@
-# Deploys Wanderhat to the onyx-1 testnet with the wanderhat-deployer key.
+# Deploys Wanderhat v1 to the onyx-1 testnet (v0 stays on chain, unused) with the wanderhat-deployer key.
 # Asks for the key password once (it is never saved or shown).
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File C:\hack9\wanderhat\scripts\deploy.ps1
 
@@ -16,10 +16,10 @@ if (-not (Test-Path "$GnoHome\data")) { $GnoHome = Join-Path $env:APPDATA "gno" 
 # folder -> on-chain path, in dependency order
 $Pkgs = @(
   @{ Dir = "gno\p\gnomeart";               Path = "gno.land/p/$Me/gnomeart/v0" },
-  @{ Dir = "gno\r\wanderhat";              Path = "gno.land/r/$Me/wanderhat/v0" },
-  @{ Dir = "gno\r\stops\usernames";        Path = "gno.land/r/$Me/wanderhat/stops/usernames/v0" },
-  @{ Dir = "gno\r\stops\taproom";          Path = "gno.land/r/$Me/wanderhat/stops/taproom/v0" },
-  @{ Dir = "gno\r\stops\hearthstitch";     Path = "gno.land/r/$Me/wanderhat/stops/hearthstitch/v0" }
+  @{ Dir = "gno\r\wanderhat";              Path = "gno.land/r/$Me/wanderhat/v1" },
+  @{ Dir = "gno\r\stops\usernames";        Path = "gno.land/r/$Me/wanderhat/stops/usernames/v1" },
+  @{ Dir = "gno\r\stops\taproom";          Path = "gno.land/r/$Me/wanderhat/stops/taproom/v1" },
+  @{ Dir = "gno\r\stops\hearthstitch";     Path = "gno.land/r/$Me/wanderhat/stops/hearthstitch/v1" }
 )
 
 function Test-OnChain($path) {
@@ -48,7 +48,7 @@ foreach ($p in $Pkgs) {
   $psi = New-Object System.Diagnostics.ProcessStartInfo
   $psi.FileName = "C:\Users\USER\go\bin\gnokey.exe"
   $psi.Arguments = "maketx addpkg -pkgdir `"$dst`" -pkgpath $($p.Path) " +
-      "-gas-fee 1000000ugnot -gas-wanted 900000000 -max-deposit 40000000ugnot " +
+      "-gas-fee 200000ugnot -gas-wanted 200000000 -max-deposit 40000000ugnot " +
       "-home `"$GnoHome`" -broadcast -chainid onyx-1 -remote $Remote -insecure-password-stdin wanderhat-deployer"
   $psi.UseShellExecute = $false
   $psi.RedirectStandardInput = $true

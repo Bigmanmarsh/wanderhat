@@ -12,6 +12,9 @@ const key = (a: string) => `wanderhat.taproom.${a}`
 const loadSeat = (a: string): Seat | null => { try { return JSON.parse(localStorage.getItem(key(a)) || 'null') } catch { return null } }
 const saveSeat = (a: string, s: Seat | null) => { try { s ? localStorage.setItem(key(a), JSON.stringify(s)) : localStorage.removeItem(key(a)) } catch { /* ignore */ } }
 const now = () => Math.floor(Date.now() / 1000)
+// The chain's clock runs a little behind ours, so wait this long past each
+// deadline before sending Reveal or Settle (otherwise the chain refuses them).
+const SKEW = 20
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
 async function roundCount() { return Number((await qeval(TAPROOM, 'RoundCount()')).match(/\d+/)![0]) }
@@ -20,7 +23,7 @@ async function openRounds(): Promise<Round[]> {
   const n = await roundCount()
   const from = Math.max(0, n - 20)
   const list: Round[] = JSON.parse(await qevalString(TAPROOM, `RoundsJSON(${from}, 20)`))
-  return list.filter((r) => !r.settled && now() < r.commitEnd - 10 && r.entries.length < 10)
+  return list.filter((r) => !r.settled && now() < r.commitEnd - 30 && r.entries.length < 10)
 }
 function newSalt() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('') }
 
@@ -34,15 +37,18 @@ export default function TaproomPanel({ addr, run, busy }: {
   const [open, setOpen] = useState<Round[] | null>(null)
   const [, tick] = useState(0)
   const [pick, setPick] = useState('33')
+  const [owed, setOwed] = useState(0)
 
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t) }, [])
   useEffect(() => {
     let live = true
     const load = () => (seat ? getRound(seat.round).then((r) => live && setRound(r)) : openRounds().then((o) => live && setOpen(o))).catch(() => {})
-    load()
-    const t = setInterval(load, 10000)
+    const loadOwed = () => qeval(TAPROOM, `Claimable(address(${JSON.stringify(addr)}))`)
+      .then((raw) => live && setOwed(Number(raw.match(/-?\d+/)?.[0] ?? 0))).catch(() => {})
+    load(); loadOwed()
+    const t = setInterval(() => { load(); loadOwed() }, 10000)
     return () => { live = false; clearInterval(t) }
-  }, [seat])
+  }, [seat, addr])
 
   const join = (roundId: number | null) => {
     const p = Number(pick)
@@ -66,7 +72,17 @@ export default function TaproomPanel({ addr, run, busy }: {
   const settle = () => seat && run('tap', async () => {
     await call(addr, TAPROOM, 'Settle', [String(seat.round)], { gas: 40_000_000 })
     saveSeat(addr, null); setSeat(null)
-  }, 'Round settled. If 2 or more players revealed, press Visit to get your stamp.')
+  }, 'Round settled. If 2 or more players revealed, press Visit to get your stamp. If not, the round was void and your 1 GNOT is waiting to be collected.')
+
+  const collect = () => run('tap', async () => {
+    await call(addr, TAPROOM, 'Claim', [], { gas: 30_000_000 })
+    setOwed(0)
+  }, 'Collected. The GNOT is back in your wallet.')
+  const collectBtn = owed > 0 && (
+    <button className="btn ghost small" disabled={busy === 'tap'} onClick={collect}>
+      Collect {(owed / 1e6).toLocaleString(undefined, { maximumFractionDigits: 6 })} GNOT from Taproom
+    </button>
+  )
 
   const b = busy === 'tap'
   if (!seat) {
@@ -80,6 +96,7 @@ export default function TaproomPanel({ addr, run, busy }: {
         ) : (
           <button className="btn small" disabled={b} onClick={() => join(null)}>Start a round and join (1 GNOT)</button>
         )}
+        {collectBtn}
         <p className="muted small">Bring a friend: a round only counts if at least 2 players reveal.</p>
       </div>
     )
@@ -90,11 +107,13 @@ export default function TaproomPanel({ addr, run, busy }: {
   return (
     <div className="tap">
       <b>Round #{round.id}</b> · {round.entries.length} players · your pick {seat.pick}
-      {t < round.commitEnd && <p className="small">Waiting for others to join. Reveal opens in <b>{mmss(round.commitEnd - t)}</b>.</p>}
-      {t >= round.commitEnd && t < round.revealEnd && (me?.revealed
-        ? <p className="small">Revealed ✓. Round ends in <b>{mmss(round.revealEnd - t)}</b>.</p>
+      {t < round.commitEnd + SKEW && <p className="small">Waiting for others to join. Reveal opens in <b>{mmss(round.commitEnd + SKEW - t)}</b>.</p>}
+      {t >= round.commitEnd + SKEW && t < round.revealEnd && (me?.revealed
+        ? <p className="small">Revealed ✓. Round ends in <b>{mmss(round.revealEnd + SKEW - t)}</b>.</p>
         : <button className="btn small" disabled={b} onClick={reveal}>Reveal my pick ({mmss(round.revealEnd - t)} left)</button>)}
-      {t >= round.revealEnd && !round.settled && <button className="btn small" disabled={b} onClick={settle}>Settle the round</button>}
+      {t >= round.revealEnd && t < round.revealEnd + SKEW && !round.settled && <p className="small">Round closing… Settle opens in <b>{mmss(round.revealEnd + SKEW - t)}</b>.</p>}
+      {t >= round.revealEnd + SKEW && !round.settled && <button className="btn small" disabled={b} onClick={settle}>Settle the round</button>}
+      {collectBtn}
       {round.settled && <button className="btn ghost small" onClick={() => { saveSeat(addr, null); setSeat(null) }}>Round over, play again</button>}
     </div>
   )

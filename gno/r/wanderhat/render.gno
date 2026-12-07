@@ -133,7 +133,7 @@ func renderGnome(addr string) string {
 		b.WriteString("\n## Crawls\n\n")
 		for _, id := range g.Crawls {
 			c := getCrawl(id)
-			if c == nil {
+			if c == nil || c.Hidden {
 				continue
 			}
 			mark := "on the way"
@@ -233,7 +233,7 @@ func renderStops() string {
 	}
 	var pending []string
 	for _, k := range stopList {
-		if st := getStop(k); !st.Active {
+		if st := getStop(k); !st.Approved {
 			pending = append(pending, st.Name+" (`"+st.Key+"`)")
 		}
 	}
@@ -251,7 +251,7 @@ func renderCrawls() string {
 	shown := 0
 	for i := len(crawlOrder) - 1; i >= 0 && shown < 30; i-- {
 		c := getCrawl(crawlOrder[i])
-		if c.Private {
+		if c.Private || c.Hidden {
 			continue
 		}
 		shown++
@@ -272,6 +272,9 @@ func renderCrawl(id string) string {
 	c := getCrawl(id)
 	if c == nil {
 		return "# No such crawl\n\n" + nav()
+	}
+	if c.Hidden {
+		return "# Hidden crawl\n\n" + nav() + "A curator hid this crawl.\n"
 	}
 	var b strings.Builder
 	b.WriteString("# " + c.Title + "\n\n" + nav())

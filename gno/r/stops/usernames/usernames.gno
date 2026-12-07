@@ -7,7 +7,7 @@ import (
 	"strconv"
 
 	app "gno.land/r/sys/users"
-	hearth "gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v0"
+	hearth "gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1"
 )
 
 var _ = strconv.Itoa
@@ -35,8 +35,8 @@ func Ready(addr address) bool {
 }
 
 func Render(path string) string {
-	return "# Wanderhat stop: usernames\n\nRegister a username at [gno.land/r/sys/users](/r/sys/users).\n\nThen call [Visit](/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/usernames/v0$help&func=Visit) from the same wallet. " +
-		"Your gnome gets its item at [the Hearth](/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v0).\n"
+	return "# Wanderhat stop: usernames\n\nRegister a username at [gno.land/r/sys/users](/r/sys/users).\n\nThen call [Visit](/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/usernames/v1$help&func=Visit) from the same wallet. " +
+		"Your gnome gets its item at [the Hearth](/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1).\n"
 }
 
 func check(who address) (bool, string) {

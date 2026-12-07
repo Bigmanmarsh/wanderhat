@@ -13,6 +13,7 @@ import (
 	"encoding/hex"
 	"strconv"
 	"strings"
+	"time"
 
 	"gno.land/p/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/gnomeart/v0"
 	"gno.land/p/nt/avl/v0"
@@ -39,12 +40,13 @@ type gnome struct {
 
 type claim struct {
 	Height   int64
+	Seq      int // global stamp number (1, 2, 3...), orders stamps inside a block
 	Evidence string
 }
 
 var (
-	selfPath string // gno.land/r/.../wanderhat/v0
-	webPath  string // /r/.../wanderhat/v0 (for links)
+	selfPath string // gno.land/r/.../wanderhat/v1
+	webPath  string // /r/.../wanderhat/v1 (for links)
 
 	gnomes   = avl.NewTree() // addr -> *gnome
 	joinSeq  = avl.NewTree() // zero-padded join number -> addr
@@ -62,6 +64,7 @@ func init(cur realm) {
 	webPath = strings.TrimPrefix(selfPath, "gno.land")
 	owner = unsafe.OriginCaller().String() // the deployer
 	curators.Set(owner, true)
+	team.Set(owner, true) // the deployer never counts as a real user or a Founder
 	hatchMix = selfPath
 	seedStops()
 }
@@ -124,13 +127,13 @@ func Stamp(cur realm, stopKey string, evidence string) {
 		g = newGnome(who)
 	}
 	h := runtime.ChainHeight()
-	claims.Set(ck, claim{Height: h, Evidence: cleanText(evidence, 120)})
 	g.Stamps = append(g.Stamps, stopKey)
 	if st.Item != "" {
 		g.Items = append(g.Items, st.Item)
 	}
 	st.Claims++
 	nStamps++
+	claims.Set(ck, claim{Height: h, Seq: nStamps, Evidence: cleanText(evidence, 120)})
 	chain.Emit("Stamped", "user", who, "stop", stopKey, "item", st.Item)
 
 	if !g.Hatched {
@@ -140,17 +143,15 @@ func Stamp(cur realm, stopKey string, evidence string) {
 	note(short(who) + " earned the " + gnomeart.ItemName(st.Item) + " at " + st.Name)
 }
 
-// hatch rolls the gnome's look. The seed mixes the player, the stop, the
-// block height and a running chain of every earlier hatch, so nobody can
-// pre-compute a Legendary with an empty wallet.
+// hatch rolls the gnome's look from hatchSeed.
 func hatch(g *gnome, stopKey string, h int64) {
-	sum := sha256.Sum256([]byte(g.Addr + "|" + stopKey + "|" + strconv.FormatInt(h, 10) + "|" + hatchMix))
+	sum := hatchSeed(g.Addr, stopKey, h, time.Now().Unix())
 	g.Seed = hex.EncodeToString(sum[:])
 	hatchMix = g.Seed
 	g.Hatched = true
 	g.HatchStop = stopKey
 	g.HatchHeight = h
-	if nFounders < maxFounders {
+	if nFounders < maxFounders && !team.Has(g.Addr) { // Founder spots are for players, not our own wallets
 		g.Founder = true
 		nFounders++
 	}
@@ -162,6 +163,17 @@ func hatch(g *gnome, stopKey string, h int64) {
 		note("A " + gnomeart.TierName(t.Tier) + " gnome hatched for " + short(g.Addr) + "!")
 	}
 }
+
+// hatchSeed mixes the player, the stop, the block (height and time), the
+// global stamp count and the chain of every earlier hatch. Block time and the
+// stamp count are only fixed once the block is made, so a player cannot just
+// wait for a block that rolls a Legendary (see "Limits" in the README).
+func hatchSeed(addr, stopKey string, h, unix int64) [32]byte {
+	return sha256.Sum256([]byte(addr + "|" + stopKey + "|" + strconv.FormatInt(h, 10) + "|" +
+		strconv.FormatInt(unix, 10) + "|" + strconv.Itoa(nStamps) + "|" + hatchMix))
+}
+
+func chainHeight() int64 { return runtime.ChainHeight() }
 
 func traitsOf(g *gnome) gnomeart.Traits {
 	var seed [32]byte

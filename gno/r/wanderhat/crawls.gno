@@ -22,6 +22,7 @@ type crawl struct {
 	Title     string
 	Stops     []string
 	Private   bool
+	Hidden    bool // hidden by a curator (spam); cannot be joined
 	Invitees  []string
 	Created   int64
 	Pool      int64 // ugnot still held for rewards
@@ -35,6 +36,7 @@ var (
 	crawlOrder  []string
 	crawlsBy    = avl.NewTree() // owner -> count
 	finished    = avl.NewTree() // id + "/" + addr -> true
+	joinedAt    = avl.NewTree() // id + "/" + addr -> nStamps when the gnome joined
 	claimable   = avl.NewTree() // addr -> int64 ugnot
 	nextCrawlID int
 )
@@ -101,9 +103,21 @@ func CreateCrawl(cur realm, title, stopKeys string, private bool, invitees strin
 	crawlsBy.Set(who, n+1)
 	chain.Emit("CrawlCreated", "id", id, "owner", who)
 	if !private {
-		note("New crawl: " + t)
+		// Titles are written by anyone, so the home feed only shows the number.
+		note("New crawl #" + id + " (" + itoa(len(keys)) + " stops)")
 	}
 	return id
+}
+
+// HideCrawl hides a spam crawl from the lists and stops new joins (curators
+// only). Its owner can still close and take back the reward pool.
+func HideCrawl(cur realm, id string, hidden bool) {
+	assertCurator(cur)
+	c := getCrawl(id)
+	if c == nil {
+		panic("no such crawl")
+	}
+	c.Hidden = hidden
 }
 
 // FundCrawl adds the attached GNOT to a crawl's reward pool. perFinish is
@@ -153,7 +167,8 @@ func CloseRewards(cur realm, id string) {
 }
 
 // JoinCrawl puts a crawl on your gnome's route. Stamps you already hold
-// count, so a crawl you have already walked finishes at once.
+// count toward finishing, but a GNOT reward is only paid if you earned at
+// least one of the route's stamps after joining.
 func JoinCrawl(cur realm, id string) {
 	assertNotPaused()
 	prev := cur.Previous()
@@ -164,6 +179,9 @@ func JoinCrawl(cur realm, id string) {
 	c := getCrawl(id)
 	if c == nil {
 		panic("no such crawl")
+	}
+	if c.Hidden {
+		panic("this crawl was hidden by a curator")
 	}
 	if c.Private && !contains(c.Invitees, who) && c.Owner != who {
 		panic("this is a private crawl")
@@ -179,6 +197,7 @@ func JoinCrawl(cur realm, id string) {
 		panic("too many crawls at once")
 	}
 	g.Crawls = append(g.Crawls, id)
+	joinedAt.Set(id+"/"+who, nStamps)
 	c.Joined++
 	advanceCrawls(g)
 }
@@ -212,11 +231,19 @@ func advanceCrawls(g *gnome) {
 		if c == nil {
 			continue
 		}
-		done := true
+		joined := 0
+		if v := joinedAt.Get(fk); v != nil {
+			joined = v.(int)
+		}
+		done, walked := true, false
 		for _, k := range c.Stops {
-			if !claims.Has(g.Addr + "/" + k) {
+			v := claims.Get(g.Addr + "/" + k)
+			if v == nil {
 				done = false
 				break
+			}
+			if v.(claim).Seq > joined {
+				walked = true
 			}
 		}
 		if !done {
@@ -227,8 +254,10 @@ func advanceCrawls(g *gnome) {
 			c.Finishers = append(c.Finishers, g.Addr)
 		}
 		chain.Emit("CrawlFinished", "id", id, "user", g.Addr)
-		note(short(g.Addr) + " finished the crawl " + c.Title)
-		if c.PerFinish > 0 && c.Pool >= c.PerFinish && g.Addr != c.Owner {
+		if !c.Private && !c.Hidden {
+			note(short(g.Addr) + " finished crawl #" + id)
+		}
+		if walked && c.PerFinish > 0 && c.Pool >= c.PerFinish && g.Addr != c.Owner {
 			c.Pool -= c.PerFinish
 			credit(g.Addr, c.PerFinish)
 		}
