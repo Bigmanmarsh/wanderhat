@@ -107,8 +107,10 @@ export function CrawlView() {
             : !allowed ? <Note kind="error">This is a private crawl. Only invited gnomes can join.</Note>
             : done ? <p className="check big">✓ You finished this crawl</p>
             : joined ? <p className="check">On your route · {have} of {c.stops.length} stamps</p>
-            : g === null ? <p>You need a gnome first. <Link to="/me">Get one free</Link>.</p>
-            : <button className="btn" onClick={join} disabled={!!r.busy}>{r.busy === 'join' ? 'Waiting…' : 'Join this crawl'}</button>}
+            : <>
+                <button className="btn" onClick={join} disabled={!!r.busy}>{r.busy === 'join' ? 'Waiting…' : 'Join this crawl'}</button>
+                {g === null && <p className="muted small">No gnome yet? Joining gives you a free egg too.</p>}
+              </>}
           {g && g.claimable > 0 && (
             <p><button className="btn ghost small" onClick={claim} disabled={!!r.busy}>Collect {gnotText(g.claimable)} GNOT reward</button></p>
           )}

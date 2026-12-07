@@ -25,8 +25,8 @@ Open the site in a **private/incognito window**, so you see it the way a judge d
 
 | # | Do this | You should see | ✓ |
 |---|---|---|---|
-| 1.1 | Open https://wanderhat.vercel.app | The title "Your gnome goes on a crawl through Gno.land", numbers (gnomes, hatched, stamps, 3 stops, Founder spots left) and the 3 steps | [ ] |
-| 1.2 | Click **Stops** | 3 stops: Gno.land usernames, Taproom, Hearthstitch, each with "Open the app" and "Read the checker" | [ ] |
+| 1.1 | Open https://wanderhat.vercel.app | The title "Your gnome goes on a crawl through Gno.land", numbers (gnomes, hatched, stamps, 8 stops, Founder spots left) and the 3 steps | [ ] |
+| 1.2 | Click **Stops** | 8 stops (Gno.land usernames, Taproom, Hearthstitch, Undercroft, Brinewar, Tengen, Liar's Dice, Wrap GNOT), each with "Open the app" and "Read the checker" | [ ] |
 | 1.3 | Click **Read the checker** on any stop | The checker's Gno code opens on gno.land. Judges can read exactly how stamps are checked | [ ] |
 | 1.4 | Click **Garden** | Every gnome so far. Right after the v1 launch it's empty until you hatch yours | [ ] |
 | 1.5 | Click **How to start** | 4 plain steps: install Adena, connect, faucet, get a gnome | [ ] |
