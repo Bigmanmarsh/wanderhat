@@ -36,6 +36,7 @@ export default function Me() {
             <button className="btn" onClick={w.connect} disabled={w.busy}>{w.busy ? 'Connecting…' : 'Connect Adena'}</button></>
           : <p>You need the Adena wallet first. <Link to="/start">Here's how, step by step.</Link></p>}
         {w.error && <Note kind="error">{w.error}</Note>}
+        <p className="muted small">No wallet yet? Look around first: <Link to="/garden">see everyone's gnomes</Link>, the <Link to="/stops">stops</Link> and the <Link to="/crawls">crawls</Link>.</p>
       </section>
     )
   }

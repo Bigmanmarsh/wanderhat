@@ -17,7 +17,7 @@ export default function Stops() {
               <span className="pill">{s.category}</span>
               <h3>{s.name}</h3>
               <p>{GUIDES[s.key]?.hint ?? s.how}</p>
-              <p className="muted small">{s.claims} gnomes stamped here</p>
+              <p className="muted small">{s.claims} {s.claims === 1 ? 'gnome' : 'gnomes'} stamped here</p>
               <div className="row">
                 <a className="btn ghost small" href={GUIDES[s.key]?.url ?? web(s.app)} target="_blank" rel="noreferrer">Open the app</a>
                 <a className="btn ghost small" href={web(s.checker) + '$source'} target="_blank" rel="noreferrer">Read the checker</a>

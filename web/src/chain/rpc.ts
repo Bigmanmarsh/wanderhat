@@ -66,7 +66,12 @@ export async function getGnome(addr: string): Promise<Gnome | null> {
   return s === 'null' ? null : JSON.parse(s)
 }
 export const getStops = async (): Promise<Stop[]> => JSON.parse(await qevalString(HEARTH, 'StopsJSON()'))
-export const getStats = async (): Promise<Stats> => JSON.parse(await qevalString(HEARTH, 'Stats()'))
+/** Realm Stats() counts every stop ever added; show only the ones switched on. */
+export async function getStats(): Promise<Stats> {
+  const [st, stops] = await Promise.all([qevalString(HEARTH, 'Stats()').then(JSON.parse), getStops().catch(() => null)])
+  if (stops) st.stops = stops.filter((s) => s.active).length
+  return st
+}
 export const isReady = (checker: string, addr: string) => qevalBool(checker, `Ready(${goStr(addr)})`)
 
 /** Pulls every markdown image (data URI) out of a Render page. */
