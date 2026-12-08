@@ -8,7 +8,7 @@ export default function Start() {
   return (
     <section className="card narrow">
       <h1>How to start</h1>
-      <p className="muted">Takes about 3 minutes, and it's all free. Wanderhat lives on Gno.land's test network, so the coins aren't real money.</p>
+      <p className="muted">Takes about 2 minutes, and it's all free. Wanderhat lives on Gno.land's test network, so the coins aren't real money.</p>
       <ol className="steps">
         <li className={w.installed ? 'ok' : ''}>
           <b>Install the Adena wallet</b> (a browser extension, like MetaMask for Gno.land).{' '}
@@ -19,7 +19,7 @@ export default function Start() {
           {w.addr ? <>Connected as {short(w.addr)}.</> : <button className="btn small" onClick={w.connect} disabled={!w.installed || w.busy}>Connect Adena</button>}
         </li>
         <li>
-          <b>Get free test GNOT</b> from the <a href={FAUCET} target="_blank" rel="noreferrer">faucet</a>. Paste your address and pick Onyx. Fees are tiny; 1 GNOT lasts a long time.
+          <b>Free test GNOT comes to you.</b> A brand-new wallet gets 5 test GNOT from us when you press Get my gnome, enough for your first stamps. Need more later? Use the <a href={FAUCET} target="_blank" rel="noreferrer">faucet</a> (pick Onyx).
         </li>
         <li><b>Get your gnome</b> on <Link to="/me">My gnome</Link>, then visit your first stop to hatch it.</li>
       </ol>

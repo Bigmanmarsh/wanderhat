@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWallet } from '../wallet'
-import { call } from '../chain/adena'
+import { call, callMany, type Step } from '../chain/adena'
+import { starterGnot } from '../chain/house'
 import { getCrawls, getGnome, nftOf, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
 import { GUIDES, HEARTH, NFT, web } from '../chain/config'
 import TaproomPanel from '../components/Taproom'
@@ -36,7 +37,7 @@ export default function Me() {
             <button className="btn" onClick={w.connect} disabled={w.busy}>{w.busy ? 'Connecting…' : 'Connect Adena'}</button></>
           : <p>You need the Adena wallet first. <Link to="/start">Here's how, step by step.</Link></p>}
         {w.error && <Note kind="error">{w.error}</Note>}
-        <p className="muted small">No wallet yet? Look around first: <Link to="/garden">see everyone's gnomes</Link>, the <Link to="/stops">stops</Link> and the <Link to="/crawls">crawls</Link>.</p>
+        <p className="muted small">No wallet yet? <Link to="/tour">Take a peek at the game</Link> (no wallet needed), or <Link to="/garden">see everyone's gnomes</Link>.</p>
       </section>
     )
   }
@@ -56,9 +57,13 @@ export default function Me() {
     } finally { setBusy('') }
   }
 
-  const join = () => run('join', () => call(addr, HEARTH, 'Join', [], {
-    gas: 30_000_000, landed: async () => !!(await getGnome(addr)),
-  }), 'Welcome! Your egg is here. Visit a stop to hatch it.')
+  const join = () => run('join', async () => {
+    // Brand-new wallet: the house sends starter GNOT first, so there's no faucet step.
+    setMsg({ kind: 'info', text: 'Checking your wallet…' })
+    const sent = await starterGnot(addr).catch((e) => { throw new Error(`${(e as Error).message} You can also get free test GNOT from the faucet: see How to start.`) })
+    setMsg({ kind: 'info', text: sent ? 'We sent you 5 free test GNOT for fees. Now confirm in Adena…' : 'Confirm in Adena…' })
+    await call(addr, HEARTH, 'Join', [], { gas: 30_000_000, landed: async () => !!(await getGnome(addr)) })
+  }, 'Welcome! Your egg is here. Visit a stop to hatch it.')
 
   const visit = (s: Stop) => run(s.key, async () => {
     // null = the read failed (the public RPC sometimes can't see new realms); let the chain decide.
@@ -70,31 +75,37 @@ export default function Me() {
     })
   }, `Stamped at ${s.name}!`)
 
-  const stitch = () => run('stitch', async () => {
+  // The app action and the stamp go in ONE transaction: one Adena popup per stop.
+  const visitStep = (s: Stop): Step => ({ pkg: s.checker, func: 'Visit', args: [] })
+  const stamped = (key: string) => async () => !!(await getGnome(addr))?.stamps.includes(key)
+  const doAndStamp = (s: Stop, action: Step, gas: number) =>
+    callMany(addr, [action, visitStep(s)], { gas: gas + 80_000_000, landed: stamped(s.key) })
+
+  const stitch = (s: Stop) => run('stitch', async () => {
     let x = 0, y = 0, c = 0
     for (let i = 0; i < 5; i++) {
       x = Math.floor(Math.random() * 32); y = Math.floor(Math.random() * 32); c = Math.floor(Math.random() * 16)
       if ((await stitchColor(x, y)) !== c) break
     }
-    await call(addr, STITCH, 'Place', [String(x), String(y), String(c)], { gas: 30_000_000 })
-  }, 'Stitch placed. Now press Visit to get your stamp.')
+    await doAndStamp(s, { pkg: STITCH, func: 'Place', args: [String(x), String(y), String(c)] }, 30_000_000)
+  }, `Stitch placed and stamped at ${s.name}!`)
 
-  const wrap = () => run('wrap', () => call(addr, 'gno.land/r/gnoland/wugnot', 'Deposit', [], { gas: 40_000_000, send: '100000ugnot' }),
-    'Wrapped 0.1 GNOT. Now press Visit.')
+  const wrap = (s: Stop) => run('wrap', () => doAndStamp(s, { pkg: 'gno.land/r/gnoland/wugnot', func: 'Deposit', args: [], send: '100000ugnot' }, 40_000_000),
+    `Wrapped 0.1 GNOT and stamped at ${s.name}!`)
 
   const mintNft = () => run('nft', () => call(addr, NFT, 'Mint', [], {
     gas: 80_000_000, landed: async () => !!(await nftOf(addr)),
   }), 'Your gnome is now a soulbound NFT. Its picture keeps updating as it earns stamps.')
 
-  const register = () => {
+  const register = (s: Stop) => {
     const raw = window.prompt('Pick your name: 5 to 13 lowercase letters, a to z only (for example: marshall). We add "nym-" in front and 3 random digits at the end, as the chain requires.')
     if (raw === null) return
     const stem = raw.trim().toLowerCase()
     if (!/^[a-z]{5,13}$/.test(stem)) { setMsg({ kind: 'error', text: 'Use 5 to 13 letters, a to z only, no spaces or numbers.' }); return }
     if (/^(gl|g1|gno|atom|atone|photon|cosmos)/.test(stem)) { setMsg({ kind: 'error', text: 'Names cannot start with gl, g1, gno, atom, atone, photon or cosmos. Try another.' }); return }
     const name = `nym-${stem}${String(Math.floor(Math.random() * 1000)).padStart(3, '0')}`
-    run('name', () => call(addr, 'gno.land/r/sys/namereg/v0', 'Register', [name], { gas: 40_000_000 }),
-      `You are now ${name}. Press Visit on the usernames stop.`)
+    run('name', () => doAndStamp(s, { pkg: 'gno.land/r/sys/namereg/v0', func: 'Register', args: [name] }, 40_000_000),
+      `You are now ${name}, and stamped at ${s.name}!`)
   }
 
   if (g === undefined && !gErr) return <Spinner />
@@ -109,7 +120,7 @@ export default function Me() {
           <h1>You don't have a gnome yet</h1>
           <p>It's free. You'll get an egg that hatches at your first stop.</p>
           <button className="btn" onClick={join} disabled={!!busy}>{busy === 'join' ? 'Waiting…' : 'Get my gnome'}</button>
-          <p className="muted small">Needs a little test GNOT for the fee. <Link to="/start">Get some.</Link></p>
+          <p className="muted small">Brand-new wallet? We send you 5 free test GNOT for the fees.</p>
         </section>
       ) : g && (
         <section className="me">
@@ -145,15 +156,18 @@ export default function Me() {
                         <div className="row">
                           {ready?.[s.key] ? <span className="check">Done in the app ✓ now press Visit</span>
                             : guide?.action === 'stitch'
-                            ? <button className="btn ghost small" onClick={stitch} disabled={!!busy}>{busy === 'stitch' ? 'Waiting…' : guide.label}</button>
+                            ? <button className="btn small" onClick={() => stitch(s)} disabled={!!busy}>{busy === 'stitch' ? 'Waiting…' : guide.label}</button>
                             : guide?.action === 'taproom'
                             ? <TaproomPanel addr={addr} run={run} busy={busy} />
                             : guide?.action === 'wrap'
-                            ? <button className="btn ghost small" onClick={wrap} disabled={!!busy}>{busy === 'wrap' ? 'Waiting…' : guide.label}</button>
+                            ? <button className="btn small" onClick={() => wrap(s)} disabled={!!busy}>{busy === 'wrap' ? 'Waiting…' : guide.label}</button>
                             : guide?.action === 'name'
-                            ? <button className="btn ghost small" onClick={register} disabled={!!busy}>{busy === 'name' ? 'Waiting…' : guide.label}</button>
+                            ? <button className="btn small" onClick={() => register(s)} disabled={!!busy}>{busy === 'name' ? 'Waiting…' : guide.label}</button>
                             : guide?.url && <a className="btn ghost small" href={guide.url} target="_blank" rel="noreferrer">{guide.label}</a>}
-                          <button className="btn small" onClick={() => visit(s)} disabled={!!busy}>{busy === s.key ? 'Checking…' : 'Visit'}</button>
+                          {/* One-click stops stamp in the same popup; the rest need Visit after using the app. */}
+                          {(ready?.[s.key] || !['stitch', 'wrap', 'name'].includes(guide?.action ?? '')) && (
+                            <button className={ready?.[s.key] ? 'btn small' : 'btn ghost small'} onClick={() => visit(s)} disabled={!!busy}>{busy === s.key ? 'Checking…' : 'Visit'}</button>
+                          )}
                         </div>
                       )}
                     </div>

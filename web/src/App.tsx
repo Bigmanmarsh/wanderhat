@@ -7,6 +7,7 @@ import Garden from './pages/Garden'
 import Stops from './pages/Stops'
 import GnomePage from './pages/GnomePage'
 import Start from './pages/Start'
+import Tour from './pages/Tour'
 import TaproomPage from './pages/TaproomPage'
 import { CrawlList, CrawlNew, CrawlView } from './pages/Crawls'
 import Feedback from './components/Feedback'
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="/crawls/:id" element={<CrawlView />} />
           <Route path="/g/:addr" element={<GnomePage />} />
           <Route path="/start" element={<Start />} />
+          <Route path="/tour" element={<Tour />} />
           <Route path="*" element={<p>Page not found. <Link to="/">Back to the Hearth</Link></p>} />
         </Routes>
       </main>

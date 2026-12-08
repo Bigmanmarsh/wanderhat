@@ -63,11 +63,25 @@ export async function call(
   caller: string, pkg: string, func: string, args: string[],
   opts: { gas?: number; send?: string; landed?: () => Promise<boolean> } = {},
 ): Promise<void> {
+  return callMany(caller, [{ pkg, func, args, send: opts.send }], opts)
+}
+
+export type Step = { pkg: string; func: string; args: string[]; send?: string }
+
+/**
+ * Several realm calls in ONE transaction, so the player approves one Adena
+ * popup. They run in order and share state: a Visit after a Place sees the
+ * new stitch. If any step fails, none of them happen.
+ */
+export async function callMany(
+  caller: string, steps: Step[],
+  opts: { gas?: number; landed?: () => Promise<boolean> } = {},
+): Promise<void> {
   const a = adena()
   if (!a) throw new WalletError('NO_ADENA', 'Adena wallet is not installed.')
   const gas = opts.gas ?? 60_000_000
   const res = await a.DoContract({
-    messages: [{ type: '/vm.m_call', value: { caller, send: opts.send ?? '', max_deposit: '', pkg_path: pkg, func, args } }],
+    messages: steps.map((s) => ({ type: '/vm.m_call', value: { caller, send: s.send ?? '', max_deposit: '', pkg_path: s.pkg, func: s.func, args: s.args } })),
     memo: 'wanderhat', gasWanted: gas, gasFee: Math.ceil(gas / 500),
   })
   if (res.status === 'success') {

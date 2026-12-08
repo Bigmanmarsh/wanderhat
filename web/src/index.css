@@ -197,3 +197,29 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 24
 .lvl-bar { height: 8px; background: var(--bg2); border-radius: 99px; overflow: hidden; margin: 6px 0 2px; }
 .lvl-bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), #ffd97a); border-radius: 99px; transition: width .6s; }
 .next-item .btn { white-space: nowrap; flex-shrink: 0; }
+
+/* Homepage prize line */
+.prize { display: inline-block; margin: 4px 0 18px; padding: 8px 14px; border-radius: 999px; border: 1px solid #e9b94966;
+  background: #e9b94914; color: var(--ink); text-decoration: none; font-size: .95rem; }
+.prize b { color: var(--accent); }
+details summary { cursor: pointer; color: var(--accent); margin-top: 8px; }
+
+/* No-wallet tour */
+.tour h1 { margin-top: 4px; }
+.tour-grid { display: grid; grid-template-columns: 300px 1fr; gap: 32px; align-items: start; margin-top: 16px; }
+.tour-art { display: flex; flex-direction: column; align-items: center; gap: 12px; position: sticky; top: 90px; }
+.tour-egg { animation: bob 2.4s ease-in-out infinite; }
+.tour-egg.cracking { animation: wobble .25s linear infinite; }
+.tour-egg .crack { stroke-dasharray: 200; stroke-dashoffset: 200; animation: crack 1.2s ease-out forwards; }
+.tour-reveal { text-align: center; animation: pop .6s cubic-bezier(.2, 1.6, .4, 1); }
+.tour-reveal img { filter: drop-shadow(0 0 24px #e9b94988); }
+.tour-level { background: var(--accent); color: var(--accent-ink); border-radius: 999px; padding: 6px 16px; font-weight: 700; animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.tour-bar { height: 10px; background: var(--bg2); border-radius: 99px; overflow: hidden; border: 1px solid var(--line); }
+.tour-bar i { display: block; height: 100%; background: var(--accent); transition: width .5s; }
+.tour-end { margin-top: 16px; text-align: center; animation: pop .5s cubic-bezier(.2, 1.6, .4, 1); }
+.tour-end h2 { font-size: 2.4rem; color: var(--accent); margin: 0; }
+@keyframes bob { 50% { transform: translateY(-8px); } }
+@keyframes wobble { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+@keyframes crack { to { stroke-dashoffset: 0; } }
+@keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@media (max-width: 760px) { .tour-grid { grid-template-columns: 1fr; } .tour-art { position: static; } }
