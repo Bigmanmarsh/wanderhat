@@ -48,6 +48,9 @@ export default function Me() {
       await fn()
       setMsg({ kind: 'ok', text: okText })
       setBump((b) => b + 1)
+      // Re-read again shortly: the node can lag a block behind the wallet.
+      setTimeout(() => setBump((b) => b + 1), 3000)
+      setTimeout(() => setBump((b) => b + 1), 8000)
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message })
     } finally { setBusy('') }

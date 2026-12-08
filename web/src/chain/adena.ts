@@ -70,7 +70,14 @@ export async function call(
     messages: [{ type: '/vm.m_call', value: { caller, send: opts.send ?? '', max_deposit: '', pkg_path: pkg, func, args } }],
     memo: 'wanderhat', gasWanted: gas, gasFee: Math.ceil(gas / 500),
   })
-  if (res.status === 'success') return
+  if (res.status === 'success') {
+    // Adena can report success a moment before the node serves the new state: wait for it.
+    if (opts.landed) for (let i = 0; i < 6; i++) {
+      if (await opts.landed().catch(() => false)) return
+      await new Promise((ok) => setTimeout(ok, 1500))
+    }
+    return
+  }
   if (res.type === 'TRANSACTION_FAILED') {
     throw new WalletError(res.type, panicText(JSON.stringify(res.data ?? res.message)))
   }
