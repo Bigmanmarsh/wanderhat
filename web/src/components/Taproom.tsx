@@ -153,7 +153,7 @@ export default function TaproomPanel({ addr, run, busy }: {
   const t = now()
   return (
     <div className="tap">
-      <b>Round #{round.id}</b> · {round.entries.length} players{houseIn && ' (you + the house gnome 🤖)'} · your pick {seat.pick}
+      <b>Round #{round.id}</b> · {round.entries.length} {round.entries.length === 1 ? 'player' : 'players'}{houseIn && ' (you + the house gnome 🤖)'} · your pick {seat.pick}
       {t < round.commitEnd + SKEW && <p className="small">{houseIn ? 'Picks sealed.' : 'Waiting for others to join.'} Reveal opens in <b>{mmss(round.commitEnd + SKEW - t)}</b>.</p>}
       {t >= round.commitEnd + SKEW && t < round.revealEnd && (me?.revealed
         ? <p className="small">Revealed ✓. Round ends in <b>{mmss(round.revealEnd + SKEW - t)}</b>.</p>
