@@ -38,6 +38,9 @@ export default function TaproomPanel({ addr, run, busy }: {
   const [, tick] = useState(0)
   const [pick, setPick] = useState('33')
   const [owed, setOwed] = useState(0)
+  // Switching wallets in Adena changes addr: load that wallet's own sealed pick.
+  const [seatOf, setSeatOf] = useState(addr)
+  if (seatOf !== addr) { setSeatOf(addr); setSeat(loadSeat(addr)); setRound(null); setOpen(null); setOwed(0) }
 
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t) }, [])
   useEffect(() => {
@@ -61,9 +64,18 @@ export default function TaproomPanel({ addr, run, busy }: {
       }
       const salt = newSalt()
       const commit = await qevalString(TAPROOM, `CommitHash(${id}, address(${JSON.stringify(addr)}), ${p}, ${JSON.stringify(salt)})`)
-      await call(addr, TAPROOM, 'Join', [String(id), commit], { gas: 30_000_000, send: '1000000ugnot' })
       const s = { round: id, pick: p, salt }
-      saveSeat(addr, s); setSeat(s)
+      // Keep the sealed pick before sending: if Adena reports an error for a
+      // join that actually landed, the salt would otherwise be lost and the
+      // player could never reveal.
+      saveSeat(addr, s)
+      const joined = () => getRound(id!).then((r) => r.entries.some((e) => e.addr === addr))
+      try {
+        await call(addr, TAPROOM, 'Join', [String(id), commit], { gas: 30_000_000, send: '1000000ugnot', landed: joined })
+      } catch (e) {
+        if (!(await joined().catch(() => false))) { saveSeat(addr, null); throw e }
+      }
+      setSeat(s)
     }, 'You are in! Your pick is sealed. Come back when the reveal window opens.')
   }
 
