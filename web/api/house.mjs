@@ -34152,6 +34152,15 @@ function house() {
   return ready;
 }
 var goStr = (s) => JSON.stringify(s);
+async function chainNow(p) {
+  try {
+    const st = await p.getStatus();
+    const t = Date.parse(String(st.sync_info.latest_block_time)) / 1e3;
+    if (Number.isFinite(t)) return Math.min(t, Date.now() / 1e3);
+  } catch {
+  }
+  return Date.now() / 1e3;
+}
 async function qstring(p, pkg, expr) {
   const raw = await p.evaluateExpression(pkg, expr);
   const m = raw.match(/^\((".*") string\)\s*$/s);
@@ -34161,7 +34170,7 @@ async function qstring(p, pkg, expr) {
 var getRound = async (p, id) => JSON.parse(await qstring(p, TAPROOM, `RoundJSON(${id})`));
 function sealed(key, round) {
   const h = createHmac("sha256", key).update("round:" + round).digest();
-  return { pick: 15 + h[0] % 31, salt: h.subarray(1, 17).toString("hex") };
+  return { pick: 0, salt: h.subarray(1, 17).toString("hex") };
 }
 async function playedToday(p, me, player, skip) {
   const n = Number((await p.evaluateExpression(TAPROOM, "RoundCount()")).match(/\d+/)[0]);
@@ -34187,19 +34196,24 @@ async function send(w, fn, args, coins) {
     await w.callMethod(TAPROOM, fn, args, COMMIT, funds, void 0, FEE);
   }
 }
+async function eligible(player, skip = -1) {
+  const { p, w, addr } = await house();
+  if (!/^g1[0-9a-z]{38}$/.test(player)) throw new Refuse("bad player address");
+  const gnome = await qstring(p, HEARTH, `GnomeJSON(${goStr(player)})`);
+  if (gnome === "null") throw new Refuse("Get your gnome first: the house gnome only plays gnome owners.");
+  if (await playedToday(p, addr, player, skip)) throw new Refuse("The house gnome already played you today. Come back tomorrow, or start a round for real players.");
+  if (await w.getBalance("ugnot") < ENTRY + 3e6) throw new Refuse("The house gnome is out of GNOT right now.");
+}
 async function join(id, player) {
   const { p, w, addr, key } = await house();
   if (!/^g1[0-9a-z]{38}$/.test(player)) throw new Refuse("bad player address");
   const r = await getRound(p, id);
-  const now = Date.now() / 1e3;
+  const now = await chainNow(p);
   if (r.entries.some((e) => e.addr === addr)) return { ok: true, already: true };
   if (r.settled || now > r.commitEnd - 10) throw new Refuse("This round is closing. Start a new one.");
   if (!r.entries.some((e) => e.addr === player)) throw new Refuse("Join the round yourself first.");
   if (r.entries.length > 1) throw new Refuse("Real players are already in this round, no house gnome needed.");
-  const gnome = await qstring(p, HEARTH, `GnomeJSON(${goStr(player)})`);
-  if (gnome === "null") throw new Refuse("Get your gnome first: the house gnome only plays gnome owners.");
-  if (await playedToday(p, addr, player, id)) throw new Refuse("The house gnome already played you today. Come back tomorrow, or wait for real players.");
-  if (await w.getBalance("ugnot") < ENTRY + 3e6) throw new Refuse("The house gnome is out of GNOT right now.");
+  await eligible(player, id);
   const s = sealed(key, id);
   const commit = (await p.evaluateExpression(TAPROOM, `CommitHash(${id}, address(${goStr(addr)}), ${s.pick}, ${goStr(s.salt)})`)).match(/"([0-9a-f]{64})"/)[1];
   await send(w, "Join", [String(id), commit], ENTRY);
@@ -34211,8 +34225,8 @@ async function reveal(id) {
   const me = r.entries.find((e) => e.addr === addr);
   if (!me) throw new Refuse("The house gnome is not in this round.");
   if (me.revealed) return { ok: true, already: true };
-  const now = Date.now() / 1e3;
-  if (now < r.commitEnd + 5 || now >= r.revealEnd) throw new Refuse("Not in the reveal window.");
+  const now = await chainNow(p);
+  if (now < r.commitEnd + 1 || now >= r.revealEnd) throw new Refuse("Not in the reveal window.");
   const s = sealed(key, id);
   await send(w, "Reveal", [String(id), String(s.pick), s.salt]);
   return { ok: true, pick: s.pick };
@@ -34222,7 +34236,7 @@ async function settle(id) {
   const r = await getRound(p, id);
   if (!r.entries.some((e) => e.addr === addr)) throw new Refuse("The house gnome is not in this round.");
   if (!r.settled) {
-    if (Date.now() / 1e3 < r.revealEnd + 5) throw new Refuse("The round has not ended yet.");
+    if (await chainNow(p) < r.revealEnd + 1) throw new Refuse("The round has not ended yet.");
     await send(w, "Settle", [String(id)]);
   }
   const owed = Number((await p.evaluateExpression(TAPROOM, `Claimable(address(${goStr(addr)}))`)).match(/-?\d+/)?.[0] ?? 0);
@@ -34232,9 +34246,22 @@ async function settle(id) {
 }
 var DRIP = 5e6;
 var RESERVE = 1e7;
-async function drip(player) {
+var DRIPS_PER_DAY = 25;
+var DRIPS_PER_IP = 2;
+var dripDay = "";
+var dripsToday = 0;
+var dripsByIp = /* @__PURE__ */ new Map();
+async function drip(player, ip) {
   const { p, w } = await house();
   if (!/^g1[0-9a-z]{38}$/.test(player)) throw new Refuse("bad address");
+  const day = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  if (day !== dripDay) {
+    dripDay = day;
+    dripsToday = 0;
+    dripsByIp.clear();
+  }
+  if (dripsToday >= DRIPS_PER_DAY) throw new Refuse("Starter GNOT has run out for today. Use the faucet instead (see How to start).");
+  if ((dripsByIp.get(ip) ?? 0) >= DRIPS_PER_IP) throw new Refuse("This network already got starter GNOT today. Use the faucet instead (see How to start).");
   const raw = await fetch(`${RPC}/abci_query?path=${encodeURIComponent('"auth/accounts/' + player + '"')}`).then((r) => r.json());
   const data = raw?.result?.response?.ResponseBase?.Data;
   const acc = data ? JSON.parse(Buffer.from(data, "base64").toString()) : null;
@@ -34243,6 +34270,8 @@ async function drip(player) {
     throw new Refuse("This wallet is not brand new, so it does not need starter GNOT.");
   }
   if (await w.getBalance("ugnot") < DRIP + RESERVE) throw new Refuse("Starter GNOT has run out for today. Use the faucet instead.");
+  dripsToday++;
+  dripsByIp.set(ip, (dripsByIp.get(ip) ?? 0) + 1);
   await w.transferFunds(player, /* @__PURE__ */ new Map([["ugnot", DRIP]]), COMMIT, FEE);
   return { ok: true, sent: DRIP };
 }
@@ -34263,9 +34292,16 @@ async function POST(req) {
     return json({ error: "bad request" }, 400);
   }
   const id = Number(body.round);
-  if (body.action !== "drip" && (!Number.isInteger(id) || id < 0)) return json({ error: "bad round" }, 400);
+  if (!["drip", "can"].includes(String(body.action)) && (!Number.isInteger(id) || id < 0)) return json({ error: "bad round" }, 400);
   try {
-    if (body.action === "drip") return json(await drip(String(body.player ?? "")));
+    if (body.action === "can") {
+      await eligible(String(body.player ?? ""));
+      return json({ ok: true });
+    }
+    if (body.action === "drip") {
+      const ip = (req.headers.get("x-forwarded-for") ?? "").split(",")[0].trim() || "unknown";
+      return json(await drip(String(body.player ?? ""), ip));
+    }
     if (body.action === "join") return json(await join(id, String(body.player ?? "")));
     if (body.action === "reveal") return json(await reveal(id));
     if (body.action === "settle") return json(await settle(id));

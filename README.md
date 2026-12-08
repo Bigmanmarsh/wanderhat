@@ -18,6 +18,7 @@ None of these apps had to integrate with Wanderhat. That's the point: a checker 
 
 ## Judges: check it in 2 minutes, no wallet needed
 
+0. **Take the 30-second tour:** [wanderhat.vercel.app/tour](https://wanderhat.vercel.app/tour). A pretend crawl that hatches a gnome, stamps it and pays out, so you see the whole loop before touching a wallet.
 1. **Open the Hearth on gnoweb:** [`/r/…/wanderhat/v1`](https://onyx.testnets.gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1). The garden, the live feed and the stats are all drawn by the realm's own `Render()`, with gnome art generated on chain as SVG.
 2. **Open the stop list:** [`…/wanderhat/v1:stops`](https://onyx.testnets.gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1:stops). Each stop names a real app and the checker that reads it.
 3. **Read a checker:** for example [the Brinewar checker's source](https://onyx.testnets.gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/stops/brinewar/v1$source). It's about 45 lines: it imports Brinewar, asks whether you're a captain, and only then asks the Hearth to stamp you.
@@ -49,6 +50,9 @@ None of these apps had to integrate with Wanderhat. That's the point: a checker 
 - **Hatch:** your first stamp hatches the egg. Traits (hat, beard, coat, pet…) are rolled from block data, and rarity runs from Common (56.5%) to Legendary (1.25%).
 - **Level up:** items show on your gnome. Levels come at 3, 7 and 13 stamps.
 - **Crawls:** anyone can make a route of stops, share the link, and optionally put GNOT on it. People who join and then walk the route earn the reward automatically.
+- **Free start:** a brand-new Adena wallet gets 5 test GNOT from the site (once per wallet) so the first gnome and stamps cost the player nothing.
+- **One popup per stop:** for stops done on the site (stitch, name, wrap), the app action and the `Visit` stamp go in one transaction, so one Adena approval does both.
+- **House gnome in the Taproom:** Taproom needs 2 players, so a house gnome joins your round if nobody else does. It always picks 0, so the best you can do against it is tie and get your GNOT back, but the finished round still earns your Taproom stamp. It plays each wallet once a day. Rounds against it take 3 minutes, and it reveals and settles for you.
 - **Soulbound NFT:** a hatched gnome can be minted as a GRC-721 token whose image is drawn live from its current state. It can never be transferred.
 
 ### Why this is a Gno app, not a port
@@ -149,7 +153,13 @@ All 11 packages pass. Beyond the unit tests:
 - **Crawl cap.** A wallet can be on 24 crawls in total, and finished crawls count.
 - **Not unit-testable:** MsgRun callers, because the test library can't fake a `gno.land/e/` realm. The code covers it instead: `Stamp` refuses ephemeral callers, and every checker requires a direct wallet call.
 - **Checkers depend on the app's public API.** If an app changes its read functions in a new version, its checker needs `SetChecker` to point at an updated one. The stop's stamps are kept.
+- **Starter GNOT caps are best effort.** Only brand-new accounts get it, capped at 25 a day and 2 per IP. The caps live in server memory, so a server restart resets them.
+- **The house gnome is a server wallet.** Its picks are honest (always 0) and its moves are normal on-chain calls anyone can read, but it is run by us, not by a realm.
 - **Testnet.** Everything runs on onyx. The plan is to move to mainnet once deploying there is open to us, with the same code under a new path.
+
+## Bug hunt
+
+We walked ten player stories on the live site (judge with no wallet, brand-new player, wallet switcher, phone, cheater…) and fixed every bug we found. See [BUG-HUNT.md](BUG-HUNT.md).
 
 ## Found while building (for the Gno team)
 

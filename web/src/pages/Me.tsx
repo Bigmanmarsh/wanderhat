@@ -11,7 +11,14 @@ import LevelUp, { LEVEL_NAMES, useLevelUp } from '../components/LevelUp'
 
 const STITCH = 'gno.land/r/g1ehtav8lrn8aw8fg2dcwr93ey4ulawvd5akf4mk/hearthstitch'
 
+// Keyed by wallet: switching accounts in Adena starts the page fresh, so the
+// old wallet's gnome, level or messages never show for the new one.
 export default function Me() {
+  const w = useWallet()
+  return <MeFor key={w.addr ?? 'none'} />
+}
+
+function MeFor() {
   const w = useWallet()
   const [bump, setBump] = useState(0)
   const [g, gErr] = useLoad(() => (w.addr ? getGnome(w.addr) : Promise.resolve(undefined)), [w.addr, bump])

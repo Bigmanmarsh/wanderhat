@@ -142,3 +142,20 @@ export const crawlCount = async () => Number((await qeval(HEARTH, 'nextCrawlID')
 export async function nftOf(addr: string): Promise<string | null> {
   try { return await qevalString(NFT, `TokenOf(address(${goStr(addr)}))`) } catch { return null }
 }
+
+/**
+ * Seconds to add to this computer's clock to get the chain's clock. Taproom's
+ * windows are in block time, and testnet blocks can lag real time by minutes.
+ */
+let clockOffset = 0
+let clockAt = 0
+export async function syncChainClock(): Promise<void> {
+  if (Date.now() - clockAt < 30_000) return
+  clockAt = Date.now()
+  try {
+    const r = await fetch(`${RPC}/status`).then((x) => x.json())
+    const t = Date.parse(r.result.sync_info.latest_block_time) / 1000
+    if (Number.isFinite(t)) clockOffset = Math.min(0, t - Date.now() / 1000)
+  } catch { /* keep the last offset */ }
+}
+export const chainNow = () => Math.floor(Date.now() / 1000 + clockOffset)

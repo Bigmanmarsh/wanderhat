@@ -9,6 +9,12 @@ import { GnomeImg, Tier, gnotText, useLoad } from '../components/ui'
  * Nothing is signed or sent: it shows what the real game feels like, using
  * a real hatched gnome from the garden for the reveal.
  */
+// Crawl #1's stops, so the tour still works when the testnet is slow or down.
+const FALLBACK: Stop[] = [
+  ['usernames', 'Gno.land usernames', 'name tag'], ['hearthstitch', 'Hearthstitch', 'thread spool'],
+  ['taproom', 'Taproom', 'tankard'], ['wugnot', 'Wrapped GNOT', 'silver coin'],
+].map(([key, name, item]) => ({ key, name, item, app: '', checker: '', category: '', how: '', active: true, claims: 0 }))
+
 export default function Tour() {
   const [crawl] = useLoad(() => getCrawl('1'))
   const [all] = useLoad(getStops)
@@ -17,9 +23,10 @@ export default function Tour() {
   const [working, setWorking] = useState('')
   const [phase, setPhase] = useState<'egg' | 'cracking' | 'gnome'>('egg')
 
-  const stops: Stop[] = all && crawl
+  const live: Stop[] = all && crawl
     ? crawl.stops.map((k) => all.find((s) => s.key === k)).filter((s): s is Stop => !!s)
     : (all ?? []).filter((s) => s.active).slice(0, 4)
+  const stops = live.length ? live : FALLBACK
   const sample = garden?.rows.find((r) => r.stamps > 0)
   const prize = crawl && crawl.perFinish > 0 ? gnotText(crawl.perFinish) : '2'
   const finished = stops.length > 0 && done.length === stops.length
@@ -49,8 +56,11 @@ export default function Tour() {
 
       <div className="tour-grid">
         <div className="tour-art">
-          {phase === 'gnome' && sample
-            ? <div className="tour-reveal"><GnomeImg addr={sample.addr} size={260} /><p><Tier t={sample.tier} /> gnome · rolled on chain</p></div>
+          {phase === 'gnome'
+            ? <div className="tour-reveal">
+                {sample ? <GnomeImg addr={sample.addr} size={260} /> : <img className="gnome" src="/sample-gnome.svg" width={260} height={260} alt="a hatched gnome" />}
+                <p><Tier t={sample?.tier ?? 'Common'} /> gnome · rolled on chain</p>
+              </div>
             : <Egg cracking={phase === 'cracking'} />}
           {levelUp && <div className="tour-level">⭐ Level up! You're a <b>Regular</b></div>}
         </div>

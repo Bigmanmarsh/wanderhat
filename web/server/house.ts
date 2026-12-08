@@ -45,6 +45,19 @@ function house() {
 }
 
 const goStr = (s: string) => JSON.stringify(s)
+
+/**
+ * The chain's clock, not this server's: Taproom's windows are in block time,
+ * and the testnet's blocks can run minutes behind real time.
+ */
+async function chainNow(p: GnoJSONRPCProvider): Promise<number> {
+  try {
+    const st = await p.getStatus()
+    const t = Date.parse(String(st.sync_info.latest_block_time)) / 1000
+    if (Number.isFinite(t)) return Math.min(t, Date.now() / 1000)
+  } catch { /* fall back below */ }
+  return Date.now() / 1000
+}
 async function qstring(p: GnoJSONRPCProvider, pkg: string, expr: string): Promise<string> {
   const raw = await p.evaluateExpression(pkg, expr)
   const m = raw.match(/^\((".*") string\)\s*$/s)
@@ -53,10 +66,14 @@ async function qstring(p: GnoJSONRPCProvider, pkg: string, expr: string): Promis
 }
 const getRound = async (p: GnoJSONRPCProvider, id: number): Promise<Round> => JSON.parse(await qstring(p, TAPROOM, `RoundJSON(${id})`))
 
-/** The house's sealed pick for a round: 15..45 (it plays a sensible 2/3 game) plus a 32-char salt. */
+/**
+ * The house's sealed pick and salt for a round. With two players the lower
+ * pick always wins a 2/3-of-the-average game, so the house plays the perfect
+ * move, 0: nobody can farm it, and the best a player can do is tie (pot split).
+ */
 function sealed(key: Buffer, round: number) {
   const h = createHmac('sha256', key).update('round:' + round).digest()
-  return { pick: 15 + (h[0] % 31), salt: h.subarray(1, 17).toString('hex') }
+  return { pick: 0, salt: h.subarray(1, 17).toString('hex') }
 }
 
 /** One house game per player per day, so the Taproom stop can't be farmed with the bot. */
@@ -87,19 +104,26 @@ async function send(w: GnoWallet, fn: string, args: string[], coins?: number) {
   }
 }
 
+/** Can the house play this player now? Throws Refuse with the reason. skip = the round being joined. */
+async function eligible(player: string, skip = -1) {
+  const { p, w, addr } = await house()
+  if (!/^g1[0-9a-z]{38}$/.test(player)) throw new Refuse('bad player address')
+  const gnome = await qstring(p, HEARTH, `GnomeJSON(${goStr(player)})`)
+  if (gnome === 'null') throw new Refuse('Get your gnome first: the house gnome only plays gnome owners.')
+  if (await playedToday(p, addr, player, skip)) throw new Refuse('The house gnome already played you today. Come back tomorrow, or start a round for real players.')
+  if ((await w.getBalance('ugnot')) < ENTRY + 3_000_000) throw new Refuse('The house gnome is out of GNOT right now.')
+}
+
 async function join(id: number, player: string) {
   const { p, w, addr, key } = await house()
   if (!/^g1[0-9a-z]{38}$/.test(player)) throw new Refuse('bad player address')
   const r = await getRound(p, id)
-  const now = Date.now() / 1000
+  const now = await chainNow(p)
   if (r.entries.some((e) => e.addr === addr)) return { ok: true, already: true }
   if (r.settled || now > r.commitEnd - 10) throw new Refuse('This round is closing. Start a new one.')
   if (!r.entries.some((e) => e.addr === player)) throw new Refuse('Join the round yourself first.')
   if (r.entries.length > 1) throw new Refuse('Real players are already in this round, no house gnome needed.')
-  const gnome = await qstring(p, HEARTH, `GnomeJSON(${goStr(player)})`)
-  if (gnome === 'null') throw new Refuse('Get your gnome first: the house gnome only plays gnome owners.')
-  if (await playedToday(p, addr, player, id)) throw new Refuse('The house gnome already played you today. Come back tomorrow, or wait for real players.')
-  if ((await w.getBalance('ugnot')) < ENTRY + 3_000_000) throw new Refuse('The house gnome is out of GNOT right now.')
+  await eligible(player, id)
   const s = sealed(key, id)
   const commit = (await p.evaluateExpression(TAPROOM, `CommitHash(${id}, address(${goStr(addr)}), ${s.pick}, ${goStr(s.salt)})`)).match(/"([0-9a-f]{64})"/)![1]
   await send(w, 'Join', [String(id), commit], ENTRY)
@@ -112,8 +136,8 @@ async function reveal(id: number) {
   const me = r.entries.find((e) => e.addr === addr)
   if (!me) throw new Refuse('The house gnome is not in this round.')
   if (me.revealed) return { ok: true, already: true }
-  const now = Date.now() / 1000
-  if (now < r.commitEnd + 5 || now >= r.revealEnd) throw new Refuse('Not in the reveal window.')
+  const now = await chainNow(p)
+  if (now < r.commitEnd + 1 || now >= r.revealEnd) throw new Refuse('Not in the reveal window.')
   const s = sealed(key, id)
   await send(w, 'Reveal', [String(id), String(s.pick), s.salt])
   return { ok: true, pick: s.pick }
@@ -124,7 +148,7 @@ async function settle(id: number) {
   const r = await getRound(p, id)
   if (!r.entries.some((e) => e.addr === addr)) throw new Refuse('The house gnome is not in this round.')
   if (!r.settled) {
-    if (Date.now() / 1000 < r.revealEnd + 5) throw new Refuse('The round has not ended yet.')
+    if ((await chainNow(p)) < r.revealEnd + 1) throw new Refuse('The round has not ended yet.')
     await send(w, 'Settle', [String(id)])
   }
   // Keep the house funded: pull its winnings and refunds back into the wallet.
@@ -139,9 +163,21 @@ async function settle(id: number) {
 const DRIP = 5_000_000
 const RESERVE = 10_000_000
 
-async function drip(player: string) {
+// Caps so scripts can't drain the house with throwaway wallets: per network
+// address and per day in total (kept per server instance; best effort).
+const DRIPS_PER_DAY = 25
+const DRIPS_PER_IP = 2
+let dripDay = ''
+let dripsToday = 0
+const dripsByIp = new Map<string, number>()
+
+async function drip(player: string, ip: string) {
   const { p, w } = await house()
   if (!/^g1[0-9a-z]{38}$/.test(player)) throw new Refuse('bad address')
+  const day = new Date().toISOString().slice(0, 10)
+  if (day !== dripDay) { dripDay = day; dripsToday = 0; dripsByIp.clear() }
+  if (dripsToday >= DRIPS_PER_DAY) throw new Refuse('Starter GNOT has run out for today. Use the faucet instead (see How to start).')
+  if ((dripsByIp.get(ip) ?? 0) >= DRIPS_PER_IP) throw new Refuse('This network already got starter GNOT today. Use the faucet instead (see How to start).')
   const raw = await fetch(`${RPC}/abci_query?path=${encodeURIComponent('"auth/accounts/' + player + '"')}`).then((r) => r.json())
   const data = raw?.result?.response?.ResponseBase?.Data
   const acc = data ? JSON.parse(Buffer.from(data, 'base64').toString()) : null
@@ -150,6 +186,8 @@ async function drip(player: string) {
     throw new Refuse('This wallet is not brand new, so it does not need starter GNOT.')
   }
   if ((await w.getBalance('ugnot')) < DRIP + RESERVE) throw new Refuse('Starter GNOT has run out for today. Use the faucet instead.')
+  dripsToday++
+  dripsByIp.set(ip, (dripsByIp.get(ip) ?? 0) + 1)
   await w.transferFunds(player, new Map([['ugnot', DRIP]]), COMMIT, FEE)
   return { ok: true, sent: DRIP }
 }
@@ -170,9 +208,14 @@ export async function POST(req: Request) {
   let body: { action?: string; round?: number; player?: string }
   try { body = await req.json() } catch { return json({ error: 'bad request' }, 400) }
   const id = Number(body.round)
-  if (body.action !== 'drip' && (!Number.isInteger(id) || id < 0)) return json({ error: 'bad round' }, 400)
+  if (!['drip', 'can'].includes(String(body.action)) && (!Number.isInteger(id) || id < 0)) return json({ error: 'bad round' }, 400)
   try {
-    if (body.action === 'drip') return json(await drip(String(body.player ?? '')))
+    // Asked before the player pays into a round, so a refusal costs them nothing.
+    if (body.action === 'can') { await eligible(String(body.player ?? '')); return json({ ok: true }) }
+    if (body.action === 'drip') {
+      const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim() || 'unknown'
+      return json(await drip(String(body.player ?? ''), ip))
+    }
     if (body.action === 'join') return json(await join(id, String(body.player ?? '')))
     if (body.action === 'reveal') return json(await reveal(id))
     if (body.action === 'settle') return json(await settle(id))

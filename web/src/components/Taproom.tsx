@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { call, callMany } from '../chain/adena'
-import { qeval, qevalString } from '../chain/rpc'
+import { chainNow, qeval, qevalString, syncChainClock } from '../chain/rpc'
 import { houseApi, houseInfo } from '../chain/house'
 
 export const TAPROOM = 'gno.land/r/g1vxsg6ht4nklaud70yaszcgkhc9ttancr9nlzzq/taproom/v2'
@@ -12,10 +12,10 @@ type Seat = { round: number; pick: number; salt: string }
 const key = (a: string) => `wanderhat.taproom.${a}`
 const loadSeat = (a: string): Seat | null => { try { return JSON.parse(localStorage.getItem(key(a)) || 'null') } catch { return null } }
 const saveSeat = (a: string, s: Seat | null) => { try { s ? localStorage.setItem(key(a), JSON.stringify(s)) : localStorage.removeItem(key(a)) } catch { /* ignore */ } }
-const now = () => Math.floor(Date.now() / 1000)
-// The chain's clock runs a little behind ours, so wait this long past each
-// deadline before sending Reveal or Settle (otherwise the chain refuses them).
-const SKEW = 20
+// Time on the chain's clock (synced from the latest block), plus a small margin
+// past each deadline before sending Reveal or Settle, for the next block.
+const now = chainNow
+const SKEW = 8
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
 async function roundCount() { return Number((await qeval(TAPROOM, 'RoundCount()')).match(/\d+/)![0]) }
@@ -52,8 +52,8 @@ export default function TaproomPanel({ addr, run, busy }: {
     const load = () => (seat ? getRound(seat.round).then((r) => live && setRound(r)) : openRounds().then((o) => live && setOpen(o))).catch(() => {})
     const loadOwed = () => qeval(TAPROOM, `Claimable(address(${JSON.stringify(addr)}))`)
       .then((raw) => live && setOwed(Number(raw.match(/-?\d+/)?.[0] ?? 0))).catch(() => {})
-    load(); loadOwed()
-    const t = setInterval(() => { load(); loadOwed() }, 10000)
+    load(); loadOwed(); syncChainClock()
+    const t = setInterval(() => { load(); loadOwed(); syncChainClock() }, 10000)
     return () => { live = false; clearInterval(t) }
   }, [seat, addr])
 
@@ -61,6 +61,8 @@ export default function TaproomPanel({ addr, run, busy }: {
     const p = Number(pick)
     if (!Number.isInteger(p) || p < 0 || p > 100) return run('tap', async () => { throw new Error('Pick a whole number from 0 to 100.') }, '')
     return run('tap', async () => {
+      // Ask the house first, so a refusal (e.g. already played today) costs nothing.
+      if (withHouse) await houseApi({ action: 'can', player: addr })
       const fresh = roundId === null
       // A new round gets the next id; start it and join it in ONE popup.
       const id = fresh ? await roundCount() : roundId
@@ -74,8 +76,8 @@ export default function TaproomPanel({ addr, run, busy }: {
       const joined = () => getRound(id).then((r) => r.entries.some((e) => e.addr === addr))
       try {
         const joinStep = { pkg: TAPROOM, func: 'Join', args: [String(id), commit], send: '1000000ugnot' }
-        // A house game is short (2 + 2 minutes); a round for real players stays open longer.
-        const start = { pkg: TAPROOM, func: 'NewRound', args: withHouse ? ['120', '120', '0'] : ['300', '300', '0'] }
+        // A house game is short (1 minute to seal, 2 to reveal); a round for real players stays open longer.
+        const start = { pkg: TAPROOM, func: 'NewRound', args: withHouse ? ['60', '120', '0'] : ['300', '300', '0'] }
         await callMany(addr, fresh ? [start, joinStep] : [joinStep], { gas: fresh ? 60_000_000 : 30_000_000, landed: joined })
       } catch (e) {
         if (!(await joined().catch(() => false))) { saveSeat(addr, null); throw e }
@@ -87,7 +89,7 @@ export default function TaproomPanel({ addr, run, busy }: {
         }
       }
     }, withHouse
-      ? 'You are in against the house gnome! Both picks are sealed. Reveal opens in about 2 minutes.'
+      ? 'You are in against the house gnome! Both picks are sealed. Reveal opens in about a minute.'
       : 'You are in! Your pick is sealed. Come back when the reveal window opens.')
   }
 
@@ -129,6 +131,10 @@ export default function TaproomPanel({ addr, run, busy }: {
   if (!seat) {
     return (
       <div className="tap">
+        <p className="small how-tap">
+          <b>How it works:</b> everyone secretly picks 0 to 100. The pick closest to <b>⅔ of the average</b> wins the pot.
+          Example: picks 30 and 60 → average 45 → target 30, so 30 wins. Tip: low picks win.
+        </p>
         <label>Your pick (0 to 100): <input value={pick} onChange={(e) => setPick(e.target.value)} size={4} inputMode="numeric" /></label>
         {house && (
           <button className="btn small" disabled={b} onClick={() => join(null, true)}>Play the house gnome now (1 GNOT)</button>
@@ -143,7 +149,7 @@ export default function TaproomPanel({ addr, run, busy }: {
         {collectBtn}
         <p className="muted small">
           A round only counts if at least 2 players reveal.
-          {house && ' No one around? The house gnome (a bot) plays you: once a day, gnome owners only. It seals its pick the same way you do, so it can\'t see yours.'}
+          {house && ' No one around? The house gnome (a bot) plays you: once a day, gnome owners only. It knows the trick and always picks 0, so the best you can do is tie and get your GNOT back. Win or lose, a finished round earns your Taproom stamp.'}
         </p>
       </div>
     )

@@ -223,3 +223,4 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 8px; }
 @keyframes crack { to { stroke-dashoffset: 0; } }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (max-width: 760px) { .tour-grid { grid-template-columns: 1fr; } .tour-art { position: static; } }
+.how-tap { margin: 0 0 8px; color: var(--muted); } .how-tap b { color: var(--ink); }

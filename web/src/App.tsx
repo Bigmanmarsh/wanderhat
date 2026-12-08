@@ -12,6 +12,7 @@ import TaproomPage from './pages/TaproomPage'
 import { CrawlList, CrawlNew, CrawlView } from './pages/Crawls'
 import Feedback from './components/Feedback'
 import WalletMenu from './components/WalletMenu'
+import ChainBanner from './components/ChainBanner'
 
 export default function App() {
   const w = useWallet()
@@ -32,6 +33,7 @@ export default function App() {
           : <button className="btn small" onClick={w.connect} disabled={w.busy}>{w.busy ? 'Connecting…' : 'Connect Adena'}</button>}
       </header>
       <main>
+        <ChainBanner />
         {w.error && !w.addr && (
           <div className="note note-error">
             {w.error}{' '}

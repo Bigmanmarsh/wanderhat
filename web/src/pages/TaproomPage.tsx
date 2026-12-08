@@ -37,8 +37,8 @@ export default function TaproomPage() {
           <h2>How it works</h2>
           <ol className="steps">
             <li><b>Join</b> with 1 GNOT. Your number is sealed, so nobody can copy it.</li>
-            <li><b>Reveal</b> your number when the join window closes (5 minutes).</li>
-            <li><b>Settle</b> after the reveal window. The closest pick wins the pot.</li>
+            <li><b>Reveal</b> your number when the join window closes (1 minute against the house gnome, 5 with real players).</li>
+            <li><b>Settle</b> after the reveal window. The closest pick wins the pot. Against the house gnome, it settles for you.</li>
           </ol>
           <p className="muted small">If fewer than 2 players reveal, the round is void and everyone can collect their 1 GNOT back. Playing also earns the Taproom stamp for your gnome. Taproom is a separate app; <a href={web(TAPROOM)} target="_blank" rel="noreferrer">see it on gno.land</a>.</p>
         </div>
