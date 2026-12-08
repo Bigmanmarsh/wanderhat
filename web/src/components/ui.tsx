@@ -48,6 +48,8 @@ export function useRunner(after?: () => void) {
       await fn()
       setMsg(okText ? { kind: 'ok', text: okText } : null)
       after?.()
+      // Re-read again shortly: the node can lag a block behind the wallet.
+      if (after) { setTimeout(after, 3000); setTimeout(after, 8000) }
     } catch (e) {
       setMsg({ kind: 'error', text: (e as Error).message })
     } finally { setBusy('') }
