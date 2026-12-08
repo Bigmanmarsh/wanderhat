@@ -16,7 +16,7 @@ export default function Garden() {
           {d.img && <img className="garden" src={d.img} alt="garden of gnomes" style={{ maxWidth: Math.min(8, Math.max(1, d.rows.length)) * 130 }} />}
           <ol className="list">
             {d.rows.map((r) => (
-              <li key={r.addr}><Link to={`/g/${r.addr}`}>#{r.n} {short(r.addr)}</Link> {r.tier === 'egg' ? <span className="muted">egg</span> : <Tier t={r.tier} />} <span className="muted">{r.stamps} stamps</span></li>
+              <li key={r.addr}><Link to={`/g/${r.addr}`}>#{r.n} {short(r.addr)}</Link> {r.tier === 'egg' ? <span className="muted">egg</span> : <Tier t={r.tier} />} <span className="muted">{r.stamps} {r.stamps === 1 ? "stamp" : "stamps"}</span></li>
             ))}
           </ol>
           <div className="row">

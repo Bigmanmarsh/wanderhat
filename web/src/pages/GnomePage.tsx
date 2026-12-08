@@ -17,7 +17,7 @@ export default function GnomePage() {
       <div className="me-art"><GnomeImg addr={addr} size={300} /></div>
       <div>
         <h1>{g.hatched ? <>{g.founder && 'Founder '}<Tier t={g.tier} /> gnome</> : 'An unhatched egg'}</h1>
-        <p className="muted">Owner {short(addr)} · level {g.level} · {g.stamps.length} stamps</p>
+        <p className="muted">Owner {short(addr)} · level {g.level} · {g.stamps.length} {g.stamps.length === 1 ? "stamp" : "stamps"}</p>
         {g.hatched && <p className="small muted">Seed <code>{g.seed.slice(0, 16)}…</code> (rolled on-chain at its first stamp)</p>}
         <p><a href={web(HEARTH) + ':gnome/' + addr} target="_blank" rel="noreferrer">See it on gno.land →</a></p>
         <Link className="btn" to="/me">Get your own gnome</Link>

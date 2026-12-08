@@ -128,7 +128,7 @@ export default function Me() {
           </div>
           <div>
             <h1>{g.hatched ? <>{g.founder && 'Founder '}<Tier t={g.tier} /> gnome</> : 'An egg, waiting to hatch'}</h1>
-            <p className="muted">Level {g.level} ({LEVEL_NAMES[Math.min(g.level, 3)]}) · {g.stamps.length} stamps · {g.items.length} items</p>
+            <p className="muted">Level {g.level} ({LEVEL_NAMES[Math.min(g.level, 3)]}) · {g.stamps.length} {g.stamps.length === 1 ? "stamp" : "stamps"} · {g.items.length} {g.items.length === 1 ? "item" : "items"}</p>
             <h2>Stops</h2>
             {!stops ? <Spinner /> : (
               <div className="stops">
