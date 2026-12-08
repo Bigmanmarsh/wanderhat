@@ -8,6 +8,7 @@ None of these apps had to integrate with Wanderhat. That's the point: a checker 
 
 | | |
 |---|---|
+| **Demo video (2:35)** | https://youtu.be/L2TGfCJlvf4 |
 | **Website** | https://wanderhat.vercel.app |
 | **The Hearth (main realm), rendered on gnoweb** | https://onyx.testnets.gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1 |
 | **Live crawl with a 100 GNOT pool** | https://wanderhat.vercel.app/crawls/1 |
