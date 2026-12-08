@@ -15,7 +15,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setBusy(true); setError('')
     try {
       const a = await adenaConnect()
-      setAddr(a)
+      setAddr(a); setInstalled(true)
       try { localStorage.setItem(KEY, '1') } catch { /* private mode */ }
       return a
     } catch (e) {
@@ -32,9 +32,12 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   }, [])
 
   useEffect(() => {
-    // Adena injects itself a moment after load.
-    const t = setTimeout(() => {
+    // Adena injects itself a moment after load, sometimes seconds later on a slow PC: keep looking for 6 s.
+    let tries = 0
+    let t: ReturnType<typeof setTimeout>
+    const look = () => {
       const a = adena()
+      if (!a && ++tries < 24) { t = setTimeout(look, 250); return }
       setInstalled(!!a)
       let was = false
       try { was = localStorage.getItem(KEY) === '1' } catch { /* ignore */ }
@@ -42,7 +45,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       const still = () => { try { return localStorage.getItem(KEY) === '1' } catch { return false } }
       a?.On?.('changedAccount', () => { if (still()) connect() })
       a?.On?.('changedNetwork', () => { if (still()) connect() })
-    }, 400)
+    }
+    t = setTimeout(look, 250)
     return () => clearTimeout(t)
   }, [connect])
 
