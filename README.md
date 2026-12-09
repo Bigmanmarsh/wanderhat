@@ -49,7 +49,7 @@ As of 9 Dec 2026 the Hearth has 161 successful transactions, and 6 wallets hold 
 | **Technical quality (40%)** | A Hearth realm, a reusable art package, 8 checker realms that import other teams' live apps, and a soulbound GRC-721 realm. 36 test functions in 11 packages, including 8 attacks that broke our own v0 ([STRESS-TEST.md](STRESS-TEST.md)). Stamping is guarded by realm identity, not keys. Real transactions in [Proof on chain](#proof-on-chain). |
 | **User appeal (20%)** | [A no-wallet tour](https://wanderhat.vercel.app/tour), free starter GNOT for new wallets, one Adena approval per stop, a house gnome so Taproom never waits for players, and a crawl that pays real GNOT. Ten player stories walked on the live site ([BUG-HUNT.md](BUG-HUNT.md)). |
 | **Creativity (20%)** | A passport across *other teams'* apps, checked from their own records with no integration on their side. Gnome art is drawn on chain as SVG and changes as you level. |
-| **Docs and demo (20%)** | This README (2-minute judge path, every exported function, gas, honest limits), the [demo video](https://youtu.be/L2TGfCJlvf4), and every Gno bug we hit written up in [UPSTREAM-ISSUES.md](UPSTREAM-ISSUES.md). |
+| **Docs and demo (20%)** | This README (2-minute judge path, every exported function, gas, honest limits), the [demo video](https://youtu.be/L2TGfCJlvf4), and every Gno bug we hit reported upstream ([gnolang/gno#6594](https://github.com/gnolang/gno/issues/6594), [#6595](https://github.com/gnolang/gno/issues/6595)). |
 
 ## How it works
 

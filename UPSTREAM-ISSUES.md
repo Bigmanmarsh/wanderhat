@@ -1,8 +1,10 @@
 # Gno issues found while building Wanderhat
 
-Drafts to file on github.com/gnolang/gno once the repo is public.
+Filed on github.com/gnolang/gno on 9 Dec 2026.
 
 ## 1. `addpkg` reports success for a package that imports a private realm, but the package is never stored
+
+Filed: [gnolang/gno#6594](https://github.com/gnolang/gno/issues/6594)
 
 **Network:** onyx-1 (node v1.0.0-rc.0), 7 Dec 2026.
 
@@ -19,6 +21,8 @@ Drafts to file on github.com/gnolang/gno once the repo is public.
 **Why it matters:** the deployer sees success, pays gas, and only finds out by querying.
 
 ## 2. Public RPC could not see newly added packages for about two hours
+
+Filed: [gnolang/gno#6595](https://github.com/gnolang/gno/issues/6595)
 
 On 7 Dec 2026, from roughly 10:10 to 12:15 UTC, `vm/qfile` / `vm/qeval` on `rpc.onyx.testnets.gno.land`
 returned "package not found" for every package added since about block 1,686,000 (ours and other teams'),
