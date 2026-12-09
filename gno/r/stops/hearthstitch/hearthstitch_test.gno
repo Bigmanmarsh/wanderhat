@@ -18,3 +18,10 @@ func TestVisit(cur realm, t *testing.T) {
 	Visit(cross(cur))
 	uassert.True(t, hearth.HasItem(alice.String(), "spool"))
 }
+
+// A realm (or a script acting as one) cannot visit on a player's behalf:
+// the stamp must come from the player's own wallet.
+func TestVisitNeedsWallet(cur realm, t *testing.T) {
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/mallory/proxy"))
+	uassert.AbortsWithMessage(t, cur, "visit from your own wallet", func() { Visit(cross(cur)) })
+}

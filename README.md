@@ -27,6 +27,30 @@ None of these apps had to integrate with Wanderhat. That's the point: a checker 
 
 ---
 
+## Proof on chain
+
+Every claim below is a real transaction on onyx. Each link opens the transaction straight from the Onyx RPC; no explorer or account needed.
+
+| What happened | Transaction |
+|---|---|
+| A player's first gnome (`Join`) | [block 1686672](https://rpc.onyx.testnets.gno.land/tx?hash=0xAF211150EB455FE4521C01FBFE5D32262FC05E7C2693CBC4449A72D6E7A4A555) |
+| A checker read Hearthstitch's own records and stamped the gnome (`Visit`, cross-realm) | [block 1686731](https://rpc.onyx.testnets.gno.land/tx?hash=0x47C3B3CE55547AB693D00C50CB11D07652C06469E90B7F6209A62DF1C35F6948) |
+| Crawl #1 created, then funded with 100 GNOT | [block 1689694](https://rpc.onyx.testnets.gno.land/tx?hash=0x94A4C2EED3A5EEEBA93CC67B22CDB8C6B396F69F1540EB23234C66E9CB6BBC19), [block 1689696](https://rpc.onyx.testnets.gno.land/tx?hash=0x7EA9516FCFDCBC61799EA40A09F18256BA1F3FFAA788791D403DA44FCAE77658) |
+| A fresh wallet (the builder's second, made to test the new-player path) joined crawl #1 | [block 1703494](https://rpc.onyx.testnets.gno.land/tx?hash=0xF4303B2554FE82601E1696C8B3B422A3C95D45972F6C7833D4A36F5299F053DC) |
+| Its Taproom stamp, from a real finished round | [block 1710086](https://rpc.onyx.testnets.gno.land/tx?hash=0xF917D01A8197350C8589E31739E0062D57F3802B80D837E852A18D254E5D6010) |
+| It walked the whole route and was paid 2 GNOT from the pool (`ClaimReward`) | [block 1710093](https://rpc.onyx.testnets.gno.land/tx?hash=0x81A849256D3F67046CFFA421DDF220B7AEB46A3A523A51BD8C91F67C12BCB911) |
+
+As of 9 Dec 2026 the Hearth has 161 successful transactions, and 6 wallets hold stamps (2 of them are the builder's own). Getting real outside players is our main work until the deadline.
+
+## How judges' criteria map to evidence
+
+| Criterion | Evidence |
+|---|---|
+| **Technical quality (40%)** | A Hearth realm, a reusable art package, 8 checker realms that import other teams' live apps, and a soulbound GRC-721 realm. 36 test functions in 11 packages, including 8 attacks that broke our own v0 ([STRESS-TEST.md](STRESS-TEST.md)). Stamping is guarded by realm identity, not keys. Real transactions in [Proof on chain](#proof-on-chain). |
+| **User appeal (20%)** | [A no-wallet tour](https://wanderhat.vercel.app/tour), free starter GNOT for new wallets, one Adena approval per stop, a house gnome so Taproom never waits for players, and a crawl that pays real GNOT. Ten player stories walked on the live site ([BUG-HUNT.md](BUG-HUNT.md)). |
+| **Creativity (20%)** | A passport across *other teams'* apps, checked from their own records with no integration on their side. Gnome art is drawn on chain as SVG and changes as you level. |
+| **Docs and demo (20%)** | This README (2-minute judge path, every exported function, gas, honest limits), the [demo video](https://youtu.be/L2TGfCJlvf4), and every Gno bug we hit written up in [UPSTREAM-ISSUES.md](UPSTREAM-ISSUES.md). |
+
 ## How it works
 
 ```
@@ -79,6 +103,8 @@ None of these apps had to integrate with Wanderhat. That's the point: a checker 
 
 Taproom, Hearthstitch and Undercroft are other Gnome Tavern entries, so Wanderhat sends real players to fellow builders.
 
+**Nobody has to build for Wanderhat.** Other composable designs (Undercroft's rooms, attestation systems like Barkeep) need each app to be written for them. A Wanderhat checker reads records the app already keeps, so an app becomes a stop without its builder changing a line, even an app that shipped before Wanderhat existed.
+
 **Adding a stop** is open to anyone. Write a checker (copy any folder in `gno/r/stops/`), deploy it, and call `ProposeStop`. A curator approves it with `ApproveStop`. At most 20 proposals can wait at once, spam is deleted with `RejectStop`, and the cap is 200 approved stops.
 
 ---
@@ -129,6 +155,7 @@ gno test ./gno/p/gnomeart ./gno/r/wanderhat ./gno/r/nft ./gno/r/stops/...
 All 11 packages pass. Beyond the unit tests:
 
 - **Attack tests** (`gno/r/wanderhat/wanderhat_zattack_test.gno`): 8 attacks we tried against our own v0, including rarity grinding, crawl-pool draining, stop-list spam and fake coins. Six of them worked against v0 and are fixed in v1; see [STRESS-TEST.md](STRESS-TEST.md).
+- **Edge tests** (`wanderhat_zedges_test.gno` and `TestVisitNeedsWallet` in every checker): Founder cap, crawl create and join caps, owner-only pool close with refund, owner-only switches, and no checker accepting a visit from a realm instead of your wallet.
 - **Full run on a local chain** (gnodev, 4 wallets): 23 of 23 flows pass, with real transactions end to end. They cover proposing and approving stops; Visit refusing before you've used the app and refusing a double visit; hatching and levelling; crawl create, fund, join, walk, get paid and double-claim refused; owner-only close and refund; private crawl invites; and NFT mint, one per wallet, plus transfer refused.
 
 ### Measured gas (local chain, same code as onyx)
