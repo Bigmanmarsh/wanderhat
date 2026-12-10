@@ -69,7 +69,7 @@ As of 9 Dec 2026 the Hearth has 161 successful transactions, and 6 wallets hold 
      • stamp → item on your gnome → level → crawl progress → GNOT reward
 ```
 
-- **Join:** `Join()` gives your wallet a free egg (one per wallet). The first 10 real users become **Founders** and get a crown.
+- **Join:** `Join()` gives your wallet a free egg (one per wallet). The first 10 wallets to hatch (not counting wallets we mark as ours) become **Founders** and get a crown. That counts wallets, not people.
 - **Stamp:** each stop has a checker realm. Its `Visit()` must be called from your own wallet (`IsUserCall`), reads the app's own records, and calls `Hearth.Stamp`. The Hearth checks that the caller is *exactly* the registered checker for that stop (`prev.PkgPath()`), and that scripts (MsgRun) can't stamp.
 - **Hatch:** your first stamp hatches the egg. Traits (hat, beard, coat, pet…) are rolled from block data, and rarity runs from Common (56.5%) to Legendary (1.25%).
 - **Level up:** items show on your gnome. Levels come at 3, 7 and 13 stamps.
@@ -99,7 +99,7 @@ As of 9 Dec 2026 the Hearth has 161 successful transactions, and 6 wallets hold 
 | Brinewar | `r/g1h4uz…/brinewar/v8` | you enlisted as a captain | Anchor pin |
 | Tengen Go | `r/g16v9v…/tengen/v3` | you played a game of Go | Tile charm |
 | Liar's Dice | `r/g1hjjn…/liarsdice` | you finished a game | Dice pouch |
-| Wrapped GNOT | `r/gnoland/wugnot` | you hold wugnot | Silver coin |
+| Wrapped GNOT | `r/gnoland/wugnot` | you wrapped at least 0.1 GNOT in the same transaction as your visit (checker v2: your balance and the total wugnot supply must both grow, so a gift doesn't count) | Silver coin |
 
 Taproom, Hearthstitch and Undercroft are other Gnome Tavern entries, so Wanderhat sends real players to fellow builders.
 
@@ -175,12 +175,15 @@ All 11 packages pass. Beyond the unit tests:
 ## Limits, honestly
 
 - **Rarity isn't true randomness.** It mixes block height, block time and the global stamp count, because Gno has no on-chain randomness beacon. Someone who could land a transaction in one exact block and second could steer their roll, and anyone can retry with a new wallet.
-- **Free stops can be farmed.** Rewards are per finisher, so a crawl made only of free stops can be farmed with throwaway wallets. Crawl #1 includes Taproom (a real round with other players) for this reason. Owners can close a pool at any time.
+- **One wallet is not one person.** Nothing on chain stops one person from using many wallets, so Founder spots, starter GNOT and crawl rewards can all be farmed by someone willing to make wallets and do each stop in each one. Crawl #1 includes Taproom (a real finished round, one house game per wallet per day) so every farmed wallet costs real effort, and the crawl owner can close a pool at any time with `CloseRewards`.
+- **Some stops check light activity.** A checker can only read what the app records. Usernames checks you own a name, Undercroft and Brinewar check you have a player record, Wrapped GNOT checks you minted new wugnot in the same transaction, Taproom checks you finished a real round. The stop table above says exactly what each one reads.
+- **Stats count every registered stop.** The gnoweb stats page counts all 9 registered stops, including Gnoel, which is switched off. 8 are live; the website shows only live ones.
 - **Levels.** With 8 stops live, level 3 (13 stamps) isn't reachable yet. It opens as more stops are approved.
 - **Crawl cap.** A wallet can be on 24 crawls in total, and finished crawls count.
 - **Not unit-testable:** MsgRun callers, because the test library can't fake a `gno.land/e/` realm. The code covers it instead: `Stamp` refuses ephemeral callers, and every checker requires a direct wallet call.
 - **Checkers depend on the app's public API.** If an app changes its read functions in a new version, its checker needs `SetChecker` to point at an updated one. The stop's stamps are kept.
 - **Starter GNOT caps are best effort.** Only brand-new accounts get it, capped at 25 a day and 2 per IP. The caps live in server memory, so a server restart resets them.
+- **The owner has admin powers.** The owner wallet can pause writes, point a stop at a new checker (`SetChecker`), switch stops on or off, add or remove curators, and mark wallets as ours so they don't count. Curators can also hide spam crawls. The owner cannot stamp from its own wallet, move anyone's GNOT, or take a crawl pool (only the pool's owner can close it). But because `SetChecker` decides which code may stamp, trusting the stamps means trusting the owner's `SetChecker` calls. Those are public transactions anyone can audit, and the next step is moving these powers to a multisig.
 - **The house gnome is a server wallet.** Its picks are honest (always 0) and its moves are normal on-chain calls anyone can read, but it is run by us, not by a realm.
 - **Testnet.** Everything runs on onyx. The plan is to move to mainnet once deploying there is open to us, with the same code under a new path.
 

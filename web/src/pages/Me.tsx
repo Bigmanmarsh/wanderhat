@@ -97,7 +97,13 @@ function MeFor() {
     await doAndStamp(s, { pkg: STITCH, func: 'Place', args: [String(x), String(y), String(c)] }, 30_000_000)
   }, `Stitch placed and stamped at ${s.name}!`)
 
-  const wrap = (s: Stop) => run('wrap', () => doAndStamp(s, { pkg: 'gno.land/r/gnoland/wugnot', func: 'Deposit', args: [], send: '100000ugnot' }, 40_000_000),
+  // The v2 checker proves real wrapping: Begin snapshots your balance and the
+  // wugnot supply, Deposit mints, Visit checks both grew. All in one approval.
+  const wrap = (s: Stop) => run('wrap', () => {
+    const deposit: Step = { pkg: 'gno.land/r/gnoland/wugnot', func: 'Deposit', args: [], send: '100000ugnot' }
+    if (s.checker.endsWith('/v1')) return doAndStamp(s, deposit, 40_000_000)
+    return callMany(addr, [{ pkg: s.checker, func: 'Begin', args: [] }, deposit, visitStep(s)], { gas: 140_000_000, landed: stamped(s.key) })
+  },
     `Wrapped 0.1 GNOT and stamped at ${s.name}!`)
 
   const mintNft = () => run('nft', () => call(addr, NFT, 'Mint', [], {

@@ -72,7 +72,7 @@ export default function Home() {
           <details>
             <summary>How rare is my gnome?</summary>
             <p className="muted small">Each gnome is rolled on-chain at its first stamp: 10 traits, from hats to companions.
-              The first 10 gnomes to hatch are Founders.</p>
+              The first 10 wallets to hatch are Founders.</p>
             <table className="odds"><tbody>
               {TIERS.map(([t, p]) => <tr key={t}><td><span className={`tier tier-${t.toLowerCase()}`}>{t}</span></td><td>{p}</td></tr>)}
             </tbody></table>
