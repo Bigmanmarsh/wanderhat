@@ -39,6 +39,8 @@ export const NS = 'g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6'
 export const HEARTH = `gno.land/r/${NS}/wanderhat/v1`
 /** Soulbound GRC721: each hatched gnome can be minted once. */
 export const NFT = `gno.land/r/${NS}/wanderhat/nft/v1`
+/** Perks: rewards and access for gnomes at a minimum level (anyone can fund one). */
+export const PERKS = `gno.land/r/${NS}/wanderhat/perks/v1`
 
 /** Where "Report a problem" sends people. Set repo once the public GitHub repo exists. */
 export const FEEDBACK = { xHandle: 'Mxrshxll_on_X', repo: 'Bigmanmarsh/wanderhat' }

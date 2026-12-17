@@ -1,4 +1,4 @@
-import { HEARTH, IS_MAINNET, NFT, RPC } from './config'
+import { HEARTH, IS_MAINNET, NFT, NS, PERKS, RPC } from './config'
 
 const enc = new TextEncoder()
 const hex = (s: string) => Array.from(enc.encode(s), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -99,6 +99,29 @@ export async function gardenPage(page: number) {
   const more = /\[Next\]/.test(md)
   return { img, rows, more }
 }
+
+/** Same rule as gnomeart.LevelFor on chain: 3, 7 and 13 stamps. */
+export const levelFor = (stamps: number) => (stamps >= 13 ? 3 : stamps >= 7 ? 2 : stamps >= 3 ? 1 : 0)
+export type Ranked = { rank: number; n: number; addr: string; tier: string; stamps: number; level: number }
+/** Every gnome, ranked by stamps (so by level), ties broken by who joined first. The deployer wallet is left out. */
+export async function leaderboard(): Promise<Ranked[]> {
+  const all: { n: number; addr: string; tier: string; stamps: number }[] = []
+  for (let p = 1; p <= 20; p++) {
+    const d = await gardenPage(p)
+    all.push(...d.rows)
+    if (!d.more) break
+  }
+  return all.filter((r) => r.addr !== NS && r.tier !== 'egg')
+    .sort((a, b) => b.stamps - a.stamps || a.n - b.n)
+    .map((r, i) => ({ ...r, rank: i + 1, level: levelFor(r.stamps) }))
+}
+
+export type Perk = { id: number; owner: string; title: string; link: string; minLevel: number; perGnome: number; pool: number; claims: number; closed: boolean }
+/** null when the perks realm isn't on this network. */
+export async function getPerks(): Promise<Perk[] | null> {
+  try { return JSON.parse(await qevalString(PERKS, 'PerksJSON()')) } catch { return null }
+}
+export const hasClaimedPerk = (addr: string, id: number) => qevalBool(PERKS, `HasClaimed(${goStr(addr)}, ${id})`)
 
 export async function recentActivity(): Promise<string[]> {
   const md = await qrender(HEARTH, '')

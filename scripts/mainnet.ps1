@@ -24,6 +24,7 @@ $Pkgs = @(
   @("gno\p\gnomeart",          "gno.land/p/$Me/gnomeart/v0",                         600000000, 60000000),
   @("gno\r\wanderhat",         $Hearth,                                              600000000, 60000000),
   @("gno\r\nft",               "gno.land/r/$Me/wanderhat/nft/v1",                    300000000, 20000000),
+  @("gno\r\perks",             "gno.land/r/$Me/wanderhat/perks/v1",                  300000000, 20000000),
   @("gno\r\stops\usernames",   "gno.land/r/$Me/wanderhat/stops/usernames/v1",        200000000, 10000000),
   @("gno\r\stops\taproom",     "gno.land/r/$Me/wanderhat/stops/taproom/v1",          200000000, 10000000),
   @("gno\r\stops\undercroft",  "gno.land/r/$Me/wanderhat/stops/undercroft/v1",       200000000, 10000000),

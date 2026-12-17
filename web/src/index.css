@@ -243,3 +243,13 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 8px; }
 .stop.wide { flex-direction: column; align-items: stretch; }
 .stop.wide .row { justify-content: flex-start; flex-wrap: wrap; align-items: flex-start; }
 .stop.wide .tap { max-width: none; }
+
+/* Leaderboard + perks */
+.leaderboard { margin-bottom: 24px; }
+.board { width: 100%; border-collapse: collapse; }
+.board th, .board td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+.board th { font-weight: 600; opacity: .8; }
+.board .me-row { background: rgba(255, 200, 80, .12); }
+.form { display: flex; flex-direction: column; gap: 10px; max-width: 460px; }
+.form label { display: flex; flex-direction: column; gap: 4px; }
+.form input, .form select { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: inherit; }

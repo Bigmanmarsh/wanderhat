@@ -39,6 +39,7 @@ Every Wanderhat package is deployed on `gnoland-1`, and all of them passed GPAS 
 
 ### New since the demo video
 
+- **Leaderboard and gnome perks:** the Garden ranks every gnome by stamps, live from the chain. The new `wanderhat/perks/v1` realm lets anyone fund a perk for gnomes at a minimum level (GNOT to each, a members-only link, or both). It reads the Hearth's `LevelOf`, so a level can't be faked, and the owner can close a perk and take back what's left. Any app can also gate on `hearth.LevelOf(addr)` directly. Tests: `gno/r/perks/perks_test.gno`.
 - **Taproom private rooms:** start a room and the site gives you a room code, an invite link and a WhatsApp share button. Friends get 30 minutes to join, and rooms stay out of the public quick-join. No chain change: Taproom already lets anyone join a round by its number.
 - **Soulbound gnome NFT on mainnet:** the first one (token #1) was minted by the builder's level-1 gnome, and the public gnome page now shows each gnome's stamps and its NFT.
 - **Invite links for private crawls** (mainnet Hearth): `CreateCrawlWithLink`, `JoinCrawlWithCode`, `SetInviteCode`. The chain stores only a SHA-256 of the code, so the link is the key; the owner can replace it and the old link stops working.

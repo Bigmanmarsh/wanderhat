@@ -4,6 +4,7 @@ import { useWallet } from './wallet'
 import Home from './pages/Home'
 import Me from './pages/Me'
 import Garden from './pages/Garden'
+import Perks from './pages/Perks'
 import Stops from './pages/Stops'
 import GnomePage from './pages/GnomePage'
 import Start from './pages/Start'
@@ -25,7 +26,8 @@ export default function App() {
           <NavLink to="/stops">Stops</NavLink>
           <NavLink to="/crawls">Crawls</NavLink>
           <NavLink to="/taproom">Taproom</NavLink>
-          <NavLink to="/garden">Garden</NavLink>
+          <NavLink to="/garden">Leaderboard</NavLink>
+          <NavLink to="/perks">Perks</NavLink>
           <NavLink to="/start">How to start</NavLink>
         </nav>
         {w.addr
@@ -45,6 +47,7 @@ export default function App() {
           <Route path="/me" element={<Me />} />
           <Route path="/stops" element={<Stops />} />
           <Route path="/garden" element={<Garden />} />
+          <Route path="/perks" element={<Perks />} />
           <Route path="/taproom" element={<TaproomPage />} />
           <Route path="/crawls" element={<CrawlList />} />
           <Route path="/crawls/new" element={<CrawlNew />} />
