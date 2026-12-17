@@ -116,12 +116,12 @@ $AppOf = @{
 
 function Query($path, $data) {
   $hex = -join ([Text.Encoding]::UTF8.GetBytes($data) | ForEach-Object { $_.ToString("x2") })
-  for ($i = 0; $i -lt 8; $i++) {
+  for ($i = 0; $i -lt 30; $i++) {
     try {
       $r = Invoke-RestMethod "$Remote/abci_query?path=%22$path%22&data=0x$hex" -TimeoutSec 30
       $d = $r.result.response.ResponseBase.Data
       if ($d) { return [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($d)) } else { return "" }
-    } catch { Write-Host "  mainnet busy, retrying..." -ForegroundColor DarkGray; Start-Sleep -Seconds 4 }
+    } catch { Write-Host "  mainnet busy, retrying..." -ForegroundColor DarkGray; Start-Sleep -Seconds 10 }
   }
   throw "mainnet RPC is not answering. Try again in a few minutes."
 }
