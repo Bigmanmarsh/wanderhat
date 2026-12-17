@@ -180,7 +180,7 @@ function Stop-Here($msg) { $script:pw = $null; Write-Host $msg -ForegroundColor 
 
 $start = Get-Gnot
 Write-Host "Deployer $Me has $start GNOT on mainnet." -ForegroundColor Cyan
-if ($start -lt 1) { Write-Host "No mainnet GNOT yet. Nothing to do; try again after it arrives." -ForegroundColor Yellow; exit 0 }
+if ($start -lt 0.5) { Write-Host "No mainnet GNOT yet. Nothing to do; try again after it arrives." -ForegroundColor Yellow; exit 0 }
 
 $sec = Read-Host "Password for wanderhat-deployer" -AsSecureString
 $script:pw = [Runtime.InteropServices.Marshal]::PtrToStringAuto([Runtime.InteropServices.Marshal]::SecureStringToBSTR($sec))
@@ -228,6 +228,9 @@ if (Test-OnChain $Quests) {
     # A stop checker's own harder stamps wait until GPAS has switched it on (its deposit is paid then, so that comes first).
     if ($chk -ne $Quests -and -not (Test-Enabled $chk)) { Write-Host "later: $key (run again once its checker is switched on)" -ForegroundColor DarkGray; continue }
     if ((Query "vm/qeval" "$Hearth.StopActive(`"$key`")") -like "(true*") { Write-Host "quest already open: $key" -ForegroundColor DarkGray; continue }
+    # The base stop comes first: its harder stamps wait until it is open.
+    $base = $key -replace '-\d+$', ''
+    if ($chk -ne $Quests -and -not ((Query "vm/qeval" "$Hearth.StopActive(`"$base`")") -like "(true*")) { Write-Host "later: $key (after the $base stop opens)" -ForegroundColor DarkGray; continue }
     $known = (Query "vm/qeval" "$Hearth.StopChecker(`"$key`")") -notlike '*"" string*'
     if (-not $known) {
       Write-Host "proposing quest $key ..." -ForegroundColor Cyan
