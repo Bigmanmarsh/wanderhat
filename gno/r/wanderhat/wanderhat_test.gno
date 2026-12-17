@@ -186,6 +186,48 @@ func TestWanderhat(cur realm, t *testing.T) {
 	JoinCrawl(cross(cur), pid)
 	uassert.True(t, FinishedCrawl(a, pid))
 
+	// invite links: a private crawl anyone with the code can join
+	code := "k3x9-secret-code"
+	testing.SetRealm(testing.NewUserRealm(bob))
+	uassert.AbortsWithMessage(t, cur, "invite code hash must be 64 hex characters", func() {
+		CreateCrawlWithLink(cross(cur), "Link night", "taproom", "nothex")
+	})
+	lid := CreateCrawlWithLink(cross(cur), "Link night", "taproom", hashCode(code))
+	uassert.True(t, CrawlHasLink(lid), "has link")
+	uassert.False(t, CrawlHasLink(pid))
+	uassert.True(t, strings.Contains(Render("crawl/"+lid), "invite link"), "render link")
+	dave := testutils.TestAddress("dave")
+	testing.SetRealm(testing.NewUserRealm(dave))
+	uassert.AbortsWithMessage(t, cur, "this is a private crawl", func() { JoinCrawl(cross(cur), lid) })
+	uassert.AbortsWithMessage(t, cur, "this invite link is not valid (it may have been replaced)", func() {
+		JoinCrawlWithCode(cross(cur), lid, "wrong")
+	})
+	JoinCrawlWithCode(cross(cur), lid, code)
+	uassert.True(t, contains(getGnome(dave.String()).Crawls, lid), "dave joined")
+	uassert.AbortsWithMessage(t, cur, "already on this crawl", func() { JoinCrawlWithCode(cross(cur), lid, code) })
+	// only the owner can replace the link; the old code then stops working
+	uassert.AbortsWithMessage(t, cur, "only the crawl owner can change its invite link", func() {
+		SetInviteCode(cross(cur), lid, hashCode("mine now"))
+	})
+	testing.SetRealm(testing.NewUserRealm(bob))
+	SetInviteCode(cross(cur), lid, hashCode("new-code"))
+	erin := testutils.TestAddress("erin")
+	testing.SetRealm(testing.NewUserRealm(erin))
+	uassert.AbortsWithMessage(t, cur, "this invite link is not valid (it may have been replaced)", func() {
+		JoinCrawlWithCode(cross(cur), lid, code)
+	})
+	JoinCrawlWithCode(cross(cur), lid, "new-code")
+	// a crawl without a link refuses codes, and links can be switched off
+	uassert.AbortsWithMessage(t, cur, "this invite link is not valid (it may have been replaced)", func() {
+		JoinCrawlWithCode(cross(cur), pid, "")
+	})
+	testing.SetRealm(testing.NewUserRealm(bob))
+	SetInviteCode(cross(cur), lid, "")
+	uassert.False(t, CrawlHasLink(lid))
+	// a realm cannot join on a player's behalf
+	testing.SetRealm(testing.NewCodeRealm("gno.land/r/mallory/proxy"))
+	uassert.AbortsWithMessage(t, cur, "join from your own wallet", func() { JoinCrawlWithCode(cross(cur), lid, "new-code") })
+
 	// ---- render -----------------------------------------------------------
 	home := Render("")
 	urequire.True(t, strings.Contains(home, "# Wanderhat"), "home title")

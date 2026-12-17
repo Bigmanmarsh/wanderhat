@@ -17,7 +17,11 @@ if (-not (Test-Path "$GnoHome\data")) { $GnoHome = Join-Path $env:APPDATA "gno" 
 
 function Query($path, $data) {
   $hex = -join ([Text.Encoding]::UTF8.GetBytes($data) | ForEach-Object { $_.ToString("x2") })
-  $r = Invoke-RestMethod "$Remote/abci_query?path=%22$path%22&data=0x$hex"
+  # the testnet RPC sometimes answers 502 Bad Gateway: retry a few times
+  for ($t = 1; ; $t++) {
+    try { $r = Invoke-RestMethod "$Remote/abci_query?path=%22$path%22&data=0x$hex"; break }
+    catch { if ($t -ge 8) { throw }; Write-Host "  testnet busy, retrying ($t)..." -ForegroundColor DarkGray; Start-Sleep -Seconds 3 }
+  }
   $d = $r.result.response.ResponseBase.Data
   if ($d) { return [Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($d)) } else { return "" }
 }

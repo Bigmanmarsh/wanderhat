@@ -34180,7 +34180,9 @@ async function playedToday(p, me, player, skip) {
     for (const r of list) {
       if (r.id === skip || r.start < since) continue;
       const who = r.entries.map((e) => e.addr);
-      if (who.includes(me) && who.includes(player)) return true;
+      const theyRevealed = r.entries.some((e) => e.addr === player && e.revealed);
+      if (who.includes(me) && theyRevealed) return true;
+      if (who.includes(me) && who.includes(player) && !r.settled && r.revealEnd > Date.now() / 1e3) return true;
     }
     if (list.length === 0 || list.every((r) => r.start < since) || from === 0) break;
   }

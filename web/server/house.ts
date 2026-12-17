@@ -84,8 +84,12 @@ async function playedToday(p: GnoJSONRPCProvider, me: string, player: string, sk
     const list: Round[] = JSON.parse(await qstring(p, TAPROOM, `RoundsJSON(${from}, 20)`))
     for (const r of list) {
       if (r.id === skip || r.start < since) continue
+      // Only a game the player actually revealed in uses up the day: a round
+      // they missed the reveal for is void and earns no stamp.
       const who = r.entries.map((e) => e.addr)
-      if (who.includes(me) && who.includes(player)) return true
+      const theyRevealed = r.entries.some((e) => e.addr === player && e.revealed)
+      if (who.includes(me) && theyRevealed) return true
+      if (who.includes(me) && who.includes(player) && !r.settled && r.revealEnd > Date.now() / 1000) return true
     }
     if (list.length === 0 || list.every((r) => r.start < since) || from === 0) break
   }

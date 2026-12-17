@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { RPC } from '../chain/config'
+import { NET_NAME, RPC } from '../chain/config'
 
 /** Says so plainly when the public Gno testnet isn't answering, instead of spinning forever. */
 export default function ChainBanner() {
@@ -27,8 +27,8 @@ export default function ChainBanner() {
   if (!down) return null
   return (
     <div className="note note-error">
-      The Gno.land test network isn't answering right now, so live data and wallet actions can't load. This is the public
-      testnet, not Wanderhat; this page refreshes by itself when it's back.{!onTour && <> Meanwhile, <Link to="/tour">take a peek at the game</Link>.</>}
+      {NET_NAME} isn't answering right now, so live data and wallet actions can't load. This is the public
+      network, not Wanderhat; this page refreshes by itself when it's back.{!onTour && <> Meanwhile, <Link to="/tour">take a peek at the game</Link>.</>}
     </div>
   )
 }

@@ -2,6 +2,8 @@ package wanderhat
 
 import (
 	"chain"
+	"crypto/sha256"
+	"encoding/hex"
 	"chain/banker"
 	"chain/runtime"
 	"chain/runtime/unsafe"
@@ -14,6 +16,7 @@ const (
 	maxStopsPerCrawl = 12
 	maxCrawlsPerUser = 5
 	maxInvitees      = 50
+	maxLinkJoiners   = 300 // people who can join one crawl by invite link
 )
 
 type crawl struct {
@@ -24,6 +27,7 @@ type crawl struct {
 	Private   bool
 	Hidden    bool // hidden by a curator (spam); cannot be joined
 	Invitees  []string
+	CodeHash  string // hex sha256 of the invite-link code; "" = no link
 	Created   int64
 	Pool      int64 // ugnot still held for rewards
 	PerFinish int64 // ugnot paid to each finisher while the pool lasts
@@ -57,7 +61,24 @@ func CreateCrawl(cur realm, title, stopKeys string, private bool, invitees strin
 	if !prev.IsUserCall() {
 		panic("create from your own wallet")
 	}
-	who := prev.Address().String()
+	return createCrawl(prev.Address().String(), title, stopKeys, private, invitees, "")
+}
+
+// CreateCrawlWithLink makes a private crawl that anyone holding its invite
+// link can join. codeHash is the hex sha256 of a secret code the creator's
+// browser made up; the code itself never touches the chain until someone
+// joins with it (see JoinCrawlWithCode for what that means).
+func CreateCrawlWithLink(cur realm, title, stopKeys, codeHash string) string {
+	assertNotPaused()
+	prev := cur.Previous()
+	if !prev.IsUserCall() {
+		panic("create from your own wallet")
+	}
+	assertCodeHash(codeHash)
+	return createCrawl(prev.Address().String(), title, stopKeys, true, "", codeHash)
+}
+
+func createCrawl(who, title, stopKeys string, private bool, invitees, codeHash string) string {
 	n := 0
 	if v := crawlsBy.Get(who); v != nil {
 		n = v.(int)
@@ -97,7 +118,7 @@ func CreateCrawl(cur realm, title, stopKeys string, private bool, invitees strin
 	}
 	nextCrawlID++
 	id := itoa(nextCrawlID)
-	c := &crawl{ID: id, Owner: who, Title: t, Stops: keys, Private: private, Invitees: inv, Created: runtime.ChainHeight()}
+	c := &crawl{ID: id, Owner: who, Title: t, Stops: keys, Private: private, Invitees: inv, CodeHash: codeHash, Created: runtime.ChainHeight()}
 	crawls.Set(id, c)
 	crawlOrder = append(crawlOrder, id)
 	crawlsBy.Set(who, n+1)
@@ -175,7 +196,75 @@ func JoinCrawl(cur realm, id string) {
 	if !prev.IsUserCall() {
 		panic("join from your own wallet")
 	}
+	joinCrawl(prev.Address().String(), id)
+}
+
+// JoinCrawlWithCode joins a private crawl with the code from its invite link.
+// Like a group-chat link, a code is only as secret as the people holding it:
+// once someone joins, the code is visible in their transaction. If a link
+// leaks, the owner makes a new one (SetInviteCode) and the old one stops working.
+func JoinCrawlWithCode(cur realm, id, code string) {
+	assertNotPaused()
+	prev := cur.Previous()
+	if !prev.IsUserCall() {
+		panic("join from your own wallet")
+	}
 	who := prev.Address().String()
+	c := getCrawl(id)
+	if c == nil {
+		panic("no such crawl")
+	}
+	if c.CodeHash == "" || hashCode(code) != c.CodeHash {
+		panic("this invite link is not valid (it may have been replaced)")
+	}
+	if !contains(c.Invitees, who) && c.Owner != who {
+		if len(c.Invitees) >= maxLinkJoiners {
+			panic("this crawl is full")
+		}
+		c.Invitees = append(c.Invitees, who)
+	}
+	joinCrawl(who, id)
+}
+
+// SetInviteCode gives a crawl a new invite link (owner only). The old link
+// stops working. An empty codeHash turns links off; invited addresses stay.
+func SetInviteCode(cur realm, id, codeHash string) {
+	prev := cur.Previous()
+	if !prev.IsUserCall() {
+		panic("from your own wallet")
+	}
+	c := getCrawl(id)
+	if c == nil || c.Owner != prev.Address().String() {
+		panic("only the crawl owner can change its invite link")
+	}
+	if codeHash != "" {
+		assertCodeHash(codeHash)
+		c.Private = true
+	}
+	c.CodeHash = codeHash
+}
+
+// CrawlHasLink reports whether a crawl can be joined by invite link.
+func CrawlHasLink(id string) bool {
+	c := getCrawl(id)
+	return c != nil && c.CodeHash != ""
+}
+
+func hashCode(code string) string {
+	sum := sha256.Sum256([]byte(code))
+	return hex.EncodeToString(sum[:])
+}
+
+func assertCodeHash(h string) {
+	if len(h) != 64 {
+		panic("invite code hash must be 64 hex characters")
+	}
+	if _, err := hex.DecodeString(h); err != nil {
+		panic("invite code hash must be 64 hex characters")
+	}
+}
+
+func joinCrawl(who, id string) {
 	c := getCrawl(id)
 	if c == nil {
 		panic("no such crawl")
@@ -265,11 +354,11 @@ func advanceCrawls(g *gnome) {
 }
 
 func credit(who string, amt int64) {
-	cur := int64(0)
+	bal := int64(0)
 	if v := claimable.Get(who); v != nil {
-		cur = v.(int64)
+		bal = v.(int64)
 	}
-	claimable.Set(who, cur+amt)
+	claimable.Set(who, bal+amt)
 }
 
 func splitList(s string) []string {

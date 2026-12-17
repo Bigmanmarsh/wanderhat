@@ -224,3 +224,13 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 8px; }
 @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 @media (max-width: 760px) { .tour-grid { grid-template-columns: 1fr; } .tour-art { position: static; } }
 .how-tap { margin: 0 0 8px; color: var(--muted); } .how-tap b { color: var(--ink); }
+
+/* a button that looks like a link (footer network switch) */
+.linklike { background: none; border: 0; padding: 0; color: inherit; text-decoration: underline; cursor: pointer; font: inherit; }
+.funnel { margin: 8px 0 14px; }
+.funnel-row { display: grid; grid-template-columns: minmax(110px, 1.2fr) 2fr auto; gap: 8px; align-items: center; margin: 4px 0; }
+.funnel-bar { height: 10px; border-radius: 6px; background: rgba(255,255,255,.08); overflow: hidden; }
+.funnel-bar > span { display: block; height: 100%; background: var(--accent, #e8a33d); }
+.funnel-n { white-space: nowrap; }
+.pass summary { cursor: pointer; }
+.code { white-space: pre-wrap; overflow-wrap: anywhere; background: rgba(0,0,0,.3); padding: 10px; border-radius: 8px; }

@@ -1,4 +1,4 @@
-import { FEEDBACK } from './chain/config'
+import { FEEDBACK, IS_MAINNET, MAINNET_LIVE, NET_NAME, switchNet } from './chain/config'
 import { NavLink, Route, Routes, Link } from 'react-router-dom'
 import { useWallet } from './wallet'
 import Home from './pages/Home'
@@ -56,7 +56,9 @@ export default function App() {
         </Routes>
       </main>
       <footer>
-        Wanderhat runs on the Gno.land Onyx testnet. Every stamp is checked by the chain, not by this website.
+        Wanderhat runs on {NET_NAME}. Every stamp is checked by the chain, not by this website.
+        {MAINNET_LIVE && <>{' '}<button className="linklike" onClick={() => switchNet(IS_MAINNET ? 'testnet' : 'mainnet')}>
+          {IS_MAINNET ? 'Practise free on testnet' : 'Switch to mainnet'}</button>{' ·'}</>}
         {' '}<a href={`https://github.com/${FEEDBACK.repo}`} target="_blank" rel="noreferrer">Code on GitHub</a>
       </footer>
       <Feedback />

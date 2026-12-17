@@ -1,4 +1,4 @@
-import { HEARTH, NFT, RPC } from './config'
+import { HEARTH, IS_MAINNET, NFT, RPC } from './config'
 
 const enc = new TextEncoder()
 const hex = (s: string) => Array.from(enc.encode(s), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -65,7 +65,14 @@ export async function getGnome(addr: string): Promise<Gnome | null> {
   const s = await qevalString(HEARTH, `GnomeJSON(${goStr(addr)})`)
   return s === 'null' ? null : JSON.parse(s)
 }
-export const getStops = async (): Promise<Stop[]> => JSON.parse(await qevalString(HEARTH, 'StopsJSON()'))
+// Some stop texts were written for testnet. On mainnet, say plainly what costs real GNOT.
+const MAINNET_HOW: Record<string, string> = {
+  taproom: 'A guessing game: closest to 2/3 of the average wins the pot. On mainnet, entering costs 1 real GNOT, and you play other real players (no house bot). If fewer than 2 players reveal, the round is void and you collect your GNOT back.',
+}
+export const getStops = async (): Promise<Stop[]> => {
+  const list: Stop[] = JSON.parse(await qevalString(HEARTH, 'StopsJSON()'))
+  return IS_MAINNET ? list.map((s) => (MAINNET_HOW[s.key] ? { ...s, how: MAINNET_HOW[s.key] } : s)) : list
+}
 /** Realm Stats() counts every stop ever added; show only the ones switched on. */
 export async function getStats(): Promise<Stats> {
   const [st, stops] = await Promise.all([qevalString(HEARTH, 'Stats()').then(JSON.parse), getStops().catch(() => null)])
@@ -159,3 +166,42 @@ export async function syncChainClock(): Promise<void> {
   } catch { /* keep the last offset */ }
 }
 export const chainNow = () => Math.floor(Date.now() / 1000 + clockOffset)
+
+// ---------------- invite links ----------------
+// A private crawl can be joined by link: the chain keeps only the sha256 of a
+// random code; the code travels in the link (…/crawls/7?invite=CODE).
+
+/** True if this Hearth has invite links (the mainnet Hearth does; testnet v1 does not). */
+export const linksSupported = () => qeval(HEARTH, 'CrawlHasLink("0")').then(() => true).catch(() => false)
+export const crawlHasLink = (id: string) => qeval(HEARTH, `CrawlHasLink(${JSON.stringify(id)})`).then((r) => r.includes('true')).catch(() => false)
+
+export function newInviteCode(): string {
+  const b = crypto.getRandomValues(new Uint8Array(12))
+  return Array.from(b, (x) => 'abcdefghjkmnpqrstuvwxyz23456789'[x % 31]).join('')
+}
+export async function hashInvite(code: string): Promise<string> {
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code))
+  return Array.from(new Uint8Array(d), (x) => x.toString(16).padStart(2, '0')).join('')
+}
+const inviteKey = (id: string) => `wh-invite-${HEARTH}-${id}`
+export const savedInvite = (id: string) => { try { return localStorage.getItem(inviteKey(id)) } catch { return null } }
+export const saveInvite = (id: string, code: string) => { try { localStorage.setItem(inviteKey(id), code) } catch { /* private mode */ } }
+
+// ---- crawl host tools (read-only, no fee) ----
+
+/** For one crawl: how many gnomes joined, how many of them hold each route stamp,
+ *  and how many hold 0, 1, … all route stamps. Runs as a read inside the Hearth. */
+export async function crawlFunnel(id: string, stops: string[]): Promise<{ joined: number; perStop: number[]; reached: number[] }> {
+  const st = stops.map((s) => JSON.stringify(s)).join(',')
+  const expr = `func() string { k0 := ${JSON.stringify(id)}; st := []string{${st}}; n := 0; per := make([]int, len(st)); dist := make([]int, len(st)+1); ` +
+    `joinedAt.Iterate(k0+"/", k0+"0", func(key string, _ any) bool { a := key[len(k0)+1:]; n++; got := 0; for i, s := range st { if HasStamp(a, s) { per[i]++; got++ } }; dist[got]++; return false }); ` +
+    `out := itoa(n); for _, x := range per { out += "," + itoa(x) }; out += "|"; for i, x := range dist { if i > 0 { out += "," }; out += itoa(x) }; return out }()`
+  const raw = await qevalString(HEARTH, expr)
+  const [a, b] = raw.split('|')
+  const nums = a.split(',').map(Number)
+  return { joined: nums[0], perStop: nums.slice(1), reached: b.split(',').map(Number) }
+}
+
+/** Has this wallet finished this crawl? Other Gno apps can call the same function. */
+export const finishedCrawl = (addr: string, id: string) =>
+  qeval(HEARTH, `FinishedCrawl(${JSON.stringify(addr)}, ${JSON.stringify(id)})`).then((r) => r.includes('true'))

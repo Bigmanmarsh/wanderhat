@@ -7,7 +7,7 @@ export const TAPROOM = 'gno.land/r/g1vxsg6ht4nklaud70yaszcgkhc9ttancr9nlzzq/tapr
 
 type Entry = { addr: string; revealed: boolean; pick?: number }
 type Round = { id: number; start: number; commitEnd: number; revealEnd: number; settled: boolean; entries: Entry[]; winners?: string[] }
-type Seat = { round: number; pick: number; salt: string }
+type Seat = { round: number; pick: number; salt: string; at?: number }
 
 const key = (a: string) => `wanderhat.taproom.${a}`
 const loadSeat = (a: string): Seat | null => { try { return JSON.parse(localStorage.getItem(key(a)) || 'null') } catch { return null } }
@@ -49,7 +49,16 @@ export default function TaproomPanel({ addr, run, busy }: {
   useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 1000); return () => clearInterval(t) }, [])
   useEffect(() => {
     let live = true
-    const load = () => (seat ? getRound(seat.round).then((r) => live && setRound(r)) : openRounds().then((o) => live && setOpen(o))).catch(() => {})
+    // A seat is kept before Adena is asked, so it survives a lost reply. If
+    // the join never happened (popup declined or closed), drop it after a
+    // minute so the player is back at the start instead of stuck.
+    const stale = () => !seat?.at || Date.now() - seat.at > 60_000
+    const drop = () => { if (live) { saveSeat(addr, null); setSeat(null); setRound(null) } }
+    const load = () => (seat
+      ? getRound(seat.round)
+        .then((r) => { if (!live) return; if (!r.entries.some((e) => e.addr === addr) && stale()) drop(); else setRound(r) })
+        .catch(() => { if (stale()) drop() })
+      : openRounds().then((o) => live && setOpen(o))).catch(() => {})
     const loadOwed = () => qeval(TAPROOM, `Claimable(address(${JSON.stringify(addr)}))`)
       .then((raw) => live && setOwed(Number(raw.match(/-?\d+/)?.[0] ?? 0))).catch(() => {})
     load(); loadOwed(); syncChainClock()
@@ -68,7 +77,7 @@ export default function TaproomPanel({ addr, run, busy }: {
       const id = fresh ? await roundCount() : roundId
       const salt = newSalt()
       const commit = await qevalString(TAPROOM, `CommitHash(${id}, address(${JSON.stringify(addr)}), ${p}, ${JSON.stringify(salt)})`)
-      const s = { round: id, pick: p, salt }
+      const s = { round: id, pick: p, salt, at: Date.now() }
       // Keep the sealed pick before sending: if Adena reports an error for a
       // join that actually landed, the salt would otherwise be lost and the
       // player could never reveal.
@@ -76,8 +85,8 @@ export default function TaproomPanel({ addr, run, busy }: {
       const joined = () => getRound(id).then((r) => r.entries.some((e) => e.addr === addr))
       try {
         const joinStep = { pkg: TAPROOM, func: 'Join', args: [String(id), commit], send: '1000000ugnot' }
-        // A house game is short (1 minute to seal, 2 to reveal); a round for real players stays open longer.
-        const start = { pkg: TAPROOM, func: 'NewRound', args: withHouse ? ['60', '120', '0'] : ['300', '300', '0'] }
+        // A house game is short (1 minute to seal, 5 to reveal); a round for real players stays open longer.
+        const start = { pkg: TAPROOM, func: 'NewRound', args: withHouse ? ['60', '300', '0'] : ['300', '300', '0'] }
         await callMany(addr, fresh ? [start, joinStep] : [joinStep], { gas: fresh ? 60_000_000 : 30_000_000, landed: joined })
       } catch (e) {
         if (!(await joined().catch(() => false))) { saveSeat(addr, null); throw e }
@@ -89,7 +98,7 @@ export default function TaproomPanel({ addr, run, busy }: {
         }
       }
     }, withHouse
-      ? 'You are in against the house gnome! Both picks are sealed. Reveal opens in about a minute.'
+      ? 'You are in against the house gnome! Both picks are sealed. In about a minute Adena will ask you to reveal your pick: approve it (you have 5 minutes). Keep this page open.'
       : 'You are in! Your pick is sealed. Come back when the reveal window opens.')
   }
 
@@ -112,6 +121,26 @@ export default function TaproomPanel({ addr, run, busy }: {
 
   const reveal = () => seat && run('tap', () => call(addr, TAPROOM, 'Reveal', [String(seat.round), String(seat.pick), seat.salt], { gas: 30_000_000 }),
     'Revealed. When the round ends, press Settle.')
+  // Reveal can only be signed by the player (the sealed pick is tied to their
+  // address), so it can't happen fully on its own. Instead, the moment the
+  // reveal window opens the page asks Adena for the signature by itself, once
+  // per round, and flashes the tab title so a player on another tab notices.
+  const me0 = round?.entries.find((e) => e.addr === addr)
+  const revealDue = !!(seat && round && !round.settled && me0 && !me0.revealed &&
+    now() >= round.commitEnd + SKEW && now() < round.revealEnd)
+  const autoAsked = useRef(-1)
+  useEffect(() => {
+    if (!revealDue || !seat || autoAsked.current === seat.round || busy) return
+    autoAsked.current = seat.round
+    reveal()
+  }, [revealDue, seat, busy])
+  useEffect(() => {
+    if (!revealDue) return
+    const base = document.title
+    let on = false
+    const t = setInterval(() => { on = !on; document.title = on ? '🔔 Reveal your Taproom pick!' : base }, 1000)
+    return () => { clearInterval(t); document.title = base }
+  }, [revealDue])
   const settle = () => seat && run('tap', async () => {
     await call(addr, TAPROOM, 'Settle', [String(seat.round)], { gas: 40_000_000 })
     saveSeat(addr, null); setSeat(null)
@@ -144,7 +173,7 @@ export default function TaproomPanel({ addr, run, busy }: {
             Join real players in round #{open[0].id} ({open[0].entries.length} in, closes in {mmss(open[0].commitEnd - now())})
           </button>
         ) : (
-          <button className={house ? 'btn ghost small' : 'btn small'} disabled={b} onClick={() => join(null)}>Start a round for real players (1 GNOT)</button>
+          <button className={house ? 'btn ghost small' : 'btn small'} disabled={b} onClick={() => { if (!house || confirm('Start a round for REAL players? It only counts if another person joins within 5 minutes and both reveal. (Want to play now? Cancel and press "Play the house gnome now".)')) join(null) }}>Start a round for real players (1 GNOT)</button>
         )}
         {collectBtn}
         <p className="muted small">
@@ -154,13 +183,30 @@ export default function TaproomPanel({ addr, run, busy }: {
       </div>
     )
   }
-  if (!round) return <span className="muted small">Loading round #{seat.round}…</span>
+  const cancelSeat = () => run('tap', async () => {
+    const r = await getRound(seat.round).catch(() => null)
+    if (r?.entries.some((e) => e.addr === addr)) throw new Error('You are already in this round on the chain, so it can\'t be cancelled. Keep this page open to reveal your pick.')
+    saveSeat(addr, null); setSeat(null); setRound(null)
+  }, 'Cancelled. Pick how you want to play.')
+  if (!round) return (
+    <span className="muted small">Loading round #{seat.round}… <button className="btn ghost small" disabled={b} onClick={cancelSeat}>Cancel</button></span>
+  )
+  const alone = !round.settled && round.entries.length === 1 && round.entries[0].addr === addr
+  const bringHouse = () => run('tap', async () => {
+    await houseApi({ action: 'can', player: addr })
+    await houseApi({ action: 'join', round: round.id, player: addr })
+    setRound(await getRound(round.id))
+  }, 'The house gnome joined your round. In about a minute Adena will ask you to reveal your pick.')
   const me = round.entries.find((e) => e.addr === addr)
   const t = now()
   return (
     <div className="tap">
       <b>Round #{round.id}</b> · {round.entries.length} {round.entries.length === 1 ? 'player' : 'players'}{houseIn && ' (you + the house gnome 🤖)'} · your pick {seat.pick}
       {t < round.commitEnd + SKEW && <p className="small">{houseIn ? 'Picks sealed.' : 'Waiting for others to join.'} Reveal opens in <b>{mmss(round.commitEnd + SKEW - t)}</b>.</p>}
+      {alone && house && t < round.commitEnd - 15 && (
+        <p className="small">Changed your mind, or nobody's coming? <button className="btn small" disabled={b} onClick={bringHouse}>Play the house gnome in this round</button></p>
+      )}
+      {alone && t >= round.commitEnd && <p className="muted small">Nobody else joined, so this round will be void and your 1 GNOT comes back: settle it when the round ends, then press Collect.</p>}
       {t >= round.commitEnd + SKEW && t < round.revealEnd && (me?.revealed
         ? <p className="small">Revealed ✓. Round ends in <b>{mmss(round.revealEnd + SKEW - t)}</b>.</p>
         : <button className="btn small" disabled={b} onClick={reveal}>Reveal my pick ({mmss(round.revealEnd - t)} left)</button>)}

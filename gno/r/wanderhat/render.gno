@@ -278,7 +278,9 @@ func renderCrawl(id string) string {
 	}
 	var b strings.Builder
 	b.WriteString("# " + c.Title + "\n\n" + nav())
-	if c.Private {
+	if c.Private && c.CodeHash != "" {
+		b.WriteString("Private crawl: join with the invite link from its owner. ")
+	} else if c.Private {
 		b.WriteString("Private crawl for " + itoa(len(c.Invitees)) + " invited gnomes. ")
 	}
 	b.WriteString("Run by `" + c.Owner + "` · " + itoa(c.Joined) + " joined · " + itoa(len(c.Finishers)) + " finished\n\n")
@@ -289,7 +291,11 @@ func renderCrawl(id string) string {
 	for i, k := range c.Stops {
 		b.WriteString(itoa(i+1) + ". " + stopName(k) + "\n")
 	}
-	b.WriteString("\n[Join this crawl](" + webPath + "$help&func=JoinCrawl&id=" + c.ID + ")\n")
+	if c.CodeHash != "" {
+		b.WriteString("\n[Join with your invite code](" + webPath + "$help&func=JoinCrawlWithCode&id=" + c.ID + ") (the code is the part after `invite=` in your link)\n")
+	} else {
+		b.WriteString("\n[Join this crawl](" + webPath + "$help&func=JoinCrawl&id=" + c.ID + ")\n")
+	}
 	if len(c.Finishers) > 0 {
 		b.WriteString("\n## Finished\n\n")
 		for i, a := range c.Finishers {

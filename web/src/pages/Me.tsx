@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWallet } from '../wallet'
 import { call, callMany, type Step } from '../chain/adena'
 import { starterGnot } from '../chain/house'
 import { getCrawls, getGnome, nftOf, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
-import { GUIDES, HEARTH, NFT, web } from '../chain/config'
+import { GUIDES, HEARTH, IS_MAINNET, NFT, web } from '../chain/config'
 import TaproomPanel from '../components/Taproom'
 import { GnomeImg, Note, Spinner, Tier, gnotText, useLoad } from '../components/ui'
 import LevelUp, { LEVEL_NAMES, useLevelUp } from '../components/LevelUp'
@@ -24,11 +24,15 @@ function MeFor() {
   const [g, gErr] = useLoad(() => (w.addr ? getGnome(w.addr) : Promise.resolve(undefined)), [w.addr, bump])
   const [stops] = useLoad(getStops)
   // Which stops the chain already shows you've done (so only Visit is left).
+  // Re-checked every 12 s: some apps finish on their own (the house gnome
+  // settles a Taproom round), so Visit lights up without a reload.
+  const [readyTick, setReadyTick] = useState(0)
+  useEffect(() => { const t = setInterval(() => setReadyTick((x) => x + 1), 12000); return () => clearInterval(t) }, [])
   const [ready] = useLoad(async () => {
     if (!w.addr || !stops) return {} as Record<string, boolean>
     const pairs = await Promise.all(stops.map(async (s) => [s.key, await isReady(s.checker, w.addr!).catch(() => false)] as const))
     return Object.fromEntries(pairs)
-  }, [w.addr, stops, bump])
+  }, [w.addr, stops, bump, readyTick])
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)
   const [busy, setBusy] = useState('')
   const [crawls] = useLoad(getCrawls)
@@ -64,13 +68,31 @@ function MeFor() {
     } finally { setBusy('') }
   }
 
+  // The public crawl paying the most right now, if any.
+  const paidCrawl = () => (crawls ?? [])
+    .filter((c) => !c.private && !c.hidden && c.perFinish > 0 && c.pool >= c.perFinish)
+    .sort((a, b) => b.perFinish - a.perFinish)[0]
   const join = () => run('join', async () => {
     // Brand-new wallet: the house sends starter GNOT first, so there's no faucet step.
     setMsg({ kind: 'info', text: 'Checking your wallet…' })
     const sent = await starterGnot(addr).catch((e) => { throw new Error(`${(e as Error).message} You can also get free test GNOT from the faucet: see How to start.`) })
     setMsg({ kind: 'info', text: sent ? 'We sent you 5 free test GNOT for fees. Now confirm in Adena…' : 'Confirm in Adena…' })
-    await call(addr, HEARTH, 'Join', [], { gas: 30_000_000, landed: async () => !!(await getGnome(addr)) })
-  }, 'Welcome! Your egg is here. Visit a stop to hatch it.')
+    // Put the new gnome on the best paying crawl in the same popup: rewards
+    // only pay for stamps earned after joining, so joining first matters.
+    const best = paidCrawl()
+    if (best) {
+      await callMany(addr, [{ pkg: HEARTH, func: 'Join', args: [] }, { pkg: HEARTH, func: 'JoinCrawl', args: [best.id] }],
+        { gas: 90_000_000, landed: async () => !!(await getGnome(addr)) })
+    } else {
+      await call(addr, HEARTH, 'Join', [], { gas: 30_000_000, landed: async () => !!(await getGnome(addr)) })
+    }
+  }, paidCrawl()
+    ? `Welcome! Your egg is here, and you're on “${paidCrawl()!.title}”: finish its route to win ${gnotText(paidCrawl()!.perFinish)} GNOT. Visit a stop to hatch your egg.`
+    : 'Welcome! Your egg is here. Visit a stop to hatch it.')
+
+  const joinPaid = (id: string) => run('crawl', () => call(addr, HEARTH, 'JoinCrawl', [id], {
+    gas: 60_000_000, landed: async () => !!(await getGnome(addr))?.crawls.includes(id),
+  }), 'You are on the crawl. Every route stamp you earn from now on counts toward its reward.')
 
   const visit = (s: Stop) => run(s.key, async () => {
     // null = the read failed (the public RPC sometimes can't see new realms); let the chain decide.
@@ -133,7 +155,7 @@ function MeFor() {
           <h1>You don't have a gnome yet</h1>
           <p>It's free. You'll get an egg that hatches at your first stop.</p>
           <button className="btn" onClick={join} disabled={!!busy}>{busy === 'join' ? 'Waiting…' : 'Get my gnome'}</button>
-          <p className="muted small">Brand-new wallet? We send you 5 free test GNOT for the fees.</p>
+          {!IS_MAINNET && <p className="muted small">Brand-new wallet? We send you 5 free test GNOT for the fees.</p>}
         </section>
       ) : g && (
         <section className="me">
@@ -154,6 +176,19 @@ function MeFor() {
             <h1>{g.hatched ? <>{g.founder && 'Founder '}<Tier t={g.tier} /> gnome</> : 'An egg, waiting to hatch'}</h1>
             <p className="muted">Level {g.level} ({LEVEL_NAMES[Math.min(g.level, 3)]}) · {g.stamps.length} {g.stamps.length === 1 ? "stamp" : "stamps"} · {g.items.length} {g.items.length === 1 ? "item" : "items"}</p>
             <h2>Stops</h2>
+            {(() => {
+              const pc = paidCrawl()
+              if (!pc || g.crawls.includes(pc.id)) return null
+              const left = pc.stops.filter((k) => !g.stamps.includes(k)).length
+              if (left === 0) return null
+              return (
+                <Note kind="info">
+                  <b>{gnotText(pc.perFinish)} GNOT</b> for finishing “{pc.title}”. Join it <b>before</b> your next stamp: the reward only
+                  pays if you earn a route stamp after joining.{' '}
+                  <button className="btn small" onClick={() => joinPaid(pc.id)} disabled={!!busy}>{busy === 'crawl' ? 'Waiting…' : 'Join the crawl'}</button>
+                </Note>
+              )
+            })()}
             {!stops ? <Spinner /> : (
               <div className="stops">
                 {stops.filter((s) => s.active).map((s) => {

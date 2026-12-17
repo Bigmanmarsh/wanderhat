@@ -1,4 +1,4 @@
-import { CHAIN_ID, RPC } from './config'
+import { CHAIN_ID, IS_MAINNET, NET_NAME, RPC } from './config'
 import { noteError } from '../lastError'
 
 type AdenaRes = { status: 'success' | 'failure'; type: string; message: string; data: any }
@@ -17,11 +17,13 @@ const friendly: Record<string, string> = {
   TRANSACTION_REJECTED: 'The transaction was declined.',
   WALLET_LOCKED: 'Adena is locked. Open it, unlock it, and try again.',
   UNRESOLVED_TRANSACTION_EXISTS: 'Adena already has a window open. Finish or close it first.',
-  SWITCH_NETWORK_REJECTED: 'Adena needs to be on the Onyx test network (onyx-1).',
-  ADD_NETWORK_REJECTED: 'Adena needs the Onyx test network (onyx-1) added.',
+  SWITCH_NETWORK_REJECTED: `Adena needs to be on ${NET_NAME} (${CHAIN_ID}).`,
+  ADD_NETWORK_REJECTED: `Adena needs ${NET_NAME} (${CHAIN_ID}) added.`,
 }
 
-const NEW_WALLET = 'The testnet does not know your wallet yet. Get free GNOT at faucet.gno.land (pick Onyx), send yourself 0.1 GNOT in Adena once, then try again.'
+const NEW_WALLET = IS_MAINNET
+  ? 'Mainnet does not know your wallet yet: it needs a little GNOT first. Send some GNOT to this address, then try again. Or practise free on testnet (switch at the bottom of the page).'
+  : 'The testnet does not know your wallet yet. Get free GNOT at faucet.gno.land (pick Onyx), send yourself 0.1 GNOT in Adena once, then try again.'
 
 function fail(r: AdenaRes): never {
   console.warn('[adena]', r)
@@ -38,7 +40,7 @@ export async function connect(): Promise<string> {
   if (net.data?.chainId !== CHAIN_ID) {
     let sw = await a.SwitchNetwork(CHAIN_ID)
     if (sw.type === 'UNADDED_NETWORK') {
-      const add = await a.AddNetwork({ chainId: CHAIN_ID, chainName: 'Gno Onyx testnet', rpcUrl: RPC })
+      const add = await a.AddNetwork({ chainId: CHAIN_ID, chainName: NET_NAME, rpcUrl: RPC })
       if (add.status !== 'success') fail(add)
       sw = await a.SwitchNetwork(CHAIN_ID)
     }

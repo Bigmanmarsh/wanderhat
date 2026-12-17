@@ -10,9 +10,35 @@ None of these apps had to integrate with Wanderhat. That's the point: a checker 
 |---|---|
 | **Demo video (2:35)** | https://youtu.be/L2TGfCJIvf4 |
 | **Website** | https://wanderhat.vercel.app |
-| **The Hearth (main realm), rendered on gnoweb** | https://onyx.testnets.gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1 |
+| **The Hearth on mainnet (gnoweb)** | https://gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1 |
+| **Mainnet realm path** | `gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1` |
+| **The Hearth on testnet (gnoweb)** | https://onyx.testnets.gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1 |
 | **Live crawl with a 100 GNOT pool** | https://wanderhat.vercel.app/crawls/1 |
-| **Network** | Gno.land Onyx testnet (`onyx-1`) |
+| **Networks** | Gno.land mainnet (`gnoland-1`), the default on the site; Onyx testnet (`onyx-1`) as a free practice mode |
+
+---
+
+## Live on mainnet (16 Dec 2026)
+
+Every Wanderhat package is deployed on `gnoland-1`, and all of them passed GPAS and are switched on:
+
+| Package | Path |
+|---|---|
+| The Hearth | [`gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1`](https://gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1) |
+| Gnome art (on-chain SVG) | `gno.land/p/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/gnomeart/v0` |
+| Soulbound gnome NFT (GRC721) | `gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/nft/v1` |
+| Stop checkers | `…/wanderhat/stops/usernames/v1`, `…/stops/taproom/v1`, `…/stops/undercroft/v1`, `…/stops/wugnot/v2`, `…/stops/seerhall/v1` |
+
+**Open stops on mainnet:** Gno.land usernames, Taproom, Undercroft, Wrapped GNOT, Seerhall. Hearthstitch is switched off until its app is deployed on mainnet, and the other testnet stops join once their apps are on mainnet. On mainnet the site says plainly what costs real GNOT (Taproom entry is 1 GNOT, refunded if a round is void), and the free starter GNOT and the house bot stay testnet-only.
+
+**First mainnet gnome:** `Join` at [block 2339097](https://rpc.gno.land/tx?hash=0xA62A0955E7FD21D19A8C60924BE06124B95113CFA235184464167283E43008FD), then a username registered and stamped in one transaction at [block 2339104](https://rpc.gno.land/tx?hash=0x64904A60E388A3DA4ACA75AEC83554D56AA50C55AA9456A5855DF1711954DC96). That wallet is the builder's own; it proves the full path works on mainnet.
+
+### New since the demo video
+- **Invite links for private crawls** (mainnet Hearth): `CreateCrawlWithLink`, `JoinCrawlWithCode`, `SetInviteCode`. The chain stores only a SHA-256 of the code, so the link is the key; the owner can replace it and the old link stops working.
+- **Crawl progress, live from the chain:** each crawl page shows how many joined gnomes hold each route stamp, so a host sees where people get stuck.
+- **"Finished this crawl" as a pass:** any realm can call `FinishedCrawl(addr, id)` to gate an allowlist, a role or a beta on walking a crawl. The crawl page shows the code and checks any wallet.
+- **Crawl templates** and a smoother Taproom (5-minute reveal window, automatic reveal prompt, a cancel for a round you never joined, and a way to bring in the house gnome on testnet).
+- **New players join the paying crawl in the same popup** as their gnome, because rewards only pay for stamps earned after joining.
 
 ---
 
@@ -192,6 +218,8 @@ All 11 packages pass. Beyond the unit tests:
 We walked ten player stories on the live site (judge with no wallet, brand-new player, wallet switcher, phone, cheater…) and fixed every bug we found. See [BUG-HUNT.md](BUG-HUNT.md).
 
 ## Found while building (for the Gno team)
+
+- **v1.9.0 reserves `cur` everywhere, and the type check runs at enable time.** Our mainnet Hearth passed `addpkg` and GPAS, then was refused when it was switched on ("invalid gno package; type check failed"): a plain local variable named `cur` in a helper. gno v1.8.1 accepts it, so every local test passed. `gno lint` from v1.9.0 points at the exact line. Builders deploying from a v1.8 toolchain will hit this, and the refusal costs the storage deposit for that submission (about 11.8 GNOT for us). A resubmission by the same wallet at the same path then works.
 
 See [UPSTREAM-ISSUES.md](UPSTREAM-ISSUES.md):
 1. Deploying a package that imports a `private = true` realm returns success and charges gas, but the package is never stored.

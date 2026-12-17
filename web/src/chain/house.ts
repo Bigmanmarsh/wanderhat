@@ -1,4 +1,4 @@
-import { RPC } from './config'
+import { IS_MAINNET, RPC } from './config'
 
 /** Our house server (api/house): the Taproom house gnome and starter GNOT. */
 export async function houseApi(body: object) {
@@ -10,6 +10,7 @@ export async function houseApi(body: object) {
 
 /** The house gnome's address, or null when it can't play right now (not set up, or low on GNOT). */
 export async function houseInfo(): Promise<string | null> {
+  if (IS_MAINNET) return null // the house gnome only plays on testnet
   const r = await fetch('/api/house').catch(() => null)
   if (!r?.ok) return null
   const j = await r.json().catch(() => null)
@@ -28,6 +29,7 @@ export async function account(addr: string): Promise<{ coins: number; used: bool
 
 /** A brand-new wallet gets starter GNOT from the house, so it can skip the faucet. Returns true if sent. */
 export async function starterGnot(addr: string): Promise<boolean> {
+  if (IS_MAINNET) return false // free GNOT is testnet only
   const a = await account(addr).catch(() => undefined)
   if (a === undefined || (a && (a.used || a.coins > 0))) return false
   await houseApi({ action: 'drip', player: addr })

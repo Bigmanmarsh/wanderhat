@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
 import { getCrawl, getStats, gardenPage, recentActivity } from '../chain/rpc'
 import { useLoad, Spinner, gnotText } from '../components/ui'
+import { IS_MAINNET } from '../chain/config'
 
 const TIERS = [
   ['Common', '56.5%'], ['Uncommon', '29.7%'], ['Rare', '8.2%'], ['Epic', '4.3%'], ['Legendary', '1.25%'],
@@ -20,10 +21,10 @@ export default function Home() {
     <>
       <section className="hero">
         <div>
-          <h1>Get a free gnome. Visit {n} apps. Win {prize} GNOT.</h1>
+          <h1>{crawl && crawl.perFinish > 0 ? <>Get a free gnome. Visit {n} apps. Win {prize} GNOT.</> : <>Get a free gnome. Visit {n} apps. Collect them all.</>}</h1>
           <p className="lead">
             Wanderhat turns Gno.land into a pub crawl. Every app you use stamps your gnome. It hatches, levels up,
-            and finishing a crawl pays you real test GNOT.
+            and finishing a funded crawl pays you {IS_MAINNET ? 'real' : 'test'} GNOT.
           </p>
           {crawl && left !== null && left > 0 && (
             <Link to={`/crawls/${MAIN_CRAWL}`} className="prize">
@@ -34,7 +35,9 @@ export default function Home() {
             <Link className="btn" to="/me">Get my free gnome</Link>
             <Link className="btn ghost" to="/tour">Take a peek, no wallet needed</Link>
           </div>
-          <p className="muted small">Free to start: a brand-new wallet gets 5 test GNOT from us for its first fees.</p>
+          <p className="muted small">{IS_MAINNET
+            ? 'Your egg is free; mainnet fees are tiny but paid in real GNOT. Want to practise first? Switch to testnet at the bottom of the page.'
+            : 'Free to start: a brand-new wallet gets 5 test GNOT from us for its first fees.'}</p>
         </div>
         <div className="hero-art">
           {garden?.img ? <img src={garden.img} alt="the newest gnomes" /> : <div className="ghost tall" />}
