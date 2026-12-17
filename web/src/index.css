@@ -253,3 +253,15 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 8px; }
 .form { display: flex; flex-direction: column; gap: 10px; max-width: 460px; }
 .form label { display: flex; flex-direction: column; gap: 4px; }
 .form input, .form select { padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: rgba(0,0,0,.25); color: inherit; }
+
+/* Newcomer help */
+.pill.effort { display: inline-block; margin: 4px 0; font-size: .78rem; }
+.pill.effort.easy { background: rgba(80, 200, 120, .18); color: #8fe3a8; }
+.pill.effort.medium { background: rgba(255, 200, 80, .16); color: #ffd27a; }
+.pill.effort.harder { background: rgba(255, 120, 90, .16); color: #ff9f86; }
+.howto { margin-top: 6px; }
+.howto summary { cursor: pointer; color: var(--accent, #ffd27a); }
+.howto ol { margin: 6px 0 0; padding-left: 20px; }
+.howto li { margin: 3px 0; }
+.glossary dt { font-weight: 700; margin-top: 8px; }
+.glossary dd { margin: 2px 0 0; }

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { getStops } from '../chain/rpc'
-import { GUIDES, web } from '../chain/config'
+import { EFFORT, EFFORT_LABEL, GUIDES, effortRank, web } from '../chain/config'
 import { Note, Spinner, useLoad } from '../components/ui'
 
 export default function Stops() {
@@ -12,10 +12,11 @@ export default function Stops() {
       {err && <Note kind="error">{err}</Note>}
       {!stops ? <Spinner /> : (
         <div className="grid">
-          {stops.filter((s) => s.active).map((s) => (
+          {stops.filter((s) => s.active).sort((a, b) => effortRank(a.key) - effortRank(b.key)).map((s) => (
             <div className="card" key={s.key}>
               <span className="pill">{s.category}</span>
               <h3>{s.name}</h3>
+              {EFFORT[s.key] && <span className={`pill effort ${EFFORT[s.key]}`}>{EFFORT_LABEL[EFFORT[s.key]]}</span>}
               <p>{GUIDES[s.key]?.hint ?? s.how}</p>
               <p className="muted small">{s.claims} {s.claims === 1 ? 'gnome' : 'gnomes'} stamped here</p>
               <div className="row">

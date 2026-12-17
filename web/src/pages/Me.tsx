@@ -4,7 +4,7 @@ import { useWallet } from '../wallet'
 import { call, callMany, type Step } from '../chain/adena'
 import { starterGnot } from '../chain/house'
 import { getCrawls, getGnome, nftOf, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
-import { GUIDES, HEARTH, IS_MAINNET, NFT, web } from '../chain/config'
+import { EFFORT, EFFORT_LABEL, GUIDES, HEARTH, IS_MAINNET, NFT, STEPS, effortRank, web } from '../chain/config'
 import TaproomPanel from '../components/Taproom'
 import { GnomeImg, Note, Spinner, Tier, gnotText, useLoad } from '../components/ui'
 import LevelUp, { LEVEL_NAMES, useLevelUp } from '../components/LevelUp'
@@ -46,7 +46,7 @@ function MeFor() {
         {w.installed
           ? <><p>Connect your Adena wallet to see or get your gnome.</p>
             <button className="btn" onClick={w.connect} disabled={w.busy}>{w.busy ? 'Connecting…' : 'Connect Adena'}</button></>
-          : <p>You need the Adena wallet first. <Link to="/start">Here's how, step by step.</Link></p>}
+          : <p>You need the Adena wallet first. <Link to="/start">Start here: it's 3 quick steps.</Link></p>}
         {w.error && <Note kind="error">{w.error}</Note>}
         <p className="muted small">No wallet yet? <Link to="/tour">Take a peek at the game</Link> (no wallet needed), or <Link to="/garden">see everyone's gnomes</Link>.</p>
       </section>
@@ -75,7 +75,7 @@ function MeFor() {
   const join = () => run('join', async () => {
     // Brand-new wallet: the house sends starter GNOT first, so there's no faucet step.
     setMsg({ kind: 'info', text: 'Checking your wallet…' })
-    const sent = await starterGnot(addr).catch((e) => { throw new Error(`${(e as Error).message} You can also get free test GNOT from the faucet: see How to start.`) })
+    const sent = await starterGnot(addr).catch((e) => { throw new Error(`${(e as Error).message} You can also get free test GNOT from the faucet: see Start here.`) })
     setMsg({ kind: 'info', text: sent ? 'We sent you 5 free test GNOT for fees. Now confirm in Adena…' : 'Confirm in Adena…' })
     // Put the new gnome on the best paying crawl in the same popup: rewards
     // only pay for stamps earned after joining, so joining first matters.
@@ -196,16 +196,25 @@ function MeFor() {
                 </Note>
               )
             })()}
+            {g.stamps.length === 0 && stops?.some((s) => s.active && s.key === 'usernames') && (
+              <Note kind="info"><b>New here? Start with Gno.land usernames below.</b> One click gives you a free gno.land name and your first stamp, and your egg hatches. The easy stops are at the top; each one says how hard it is.</Note>
+            )}
             {!stops ? <Spinner /> : (
               <div className="stops">
-                {stops.filter((s) => s.active).map((s) => {
+                {stops.filter((s) => s.active).sort((a, b) => Number(g.stamps.includes(a.key)) - Number(g.stamps.includes(b.key)) || effortRank(a.key) - effortRank(b.key)).map((s) => {
                   const done = g.stamps.includes(s.key)
                   const guide = GUIDES[s.key]
                   return (
                     <div key={s.key} className={`stop ${done ? 'done' : ''} ${!done && guide?.action === 'taproom' ? 'wide' : ''}`}>
                       <div>
                         <b>{s.name}</b> {done && <span className="check">✓ stamped</span>}
+                        {!done && EFFORT[s.key] && <span className={`pill effort ${EFFORT[s.key]}`}>{EFFORT_LABEL[EFFORT[s.key]]}</span>}
                         <p className="muted small">{guide?.hint ?? s.how}</p>
+                        {!done && STEPS[s.key] && (
+                          <details className="howto small"><summary>How to do it, step by step</summary>
+                            <ol>{STEPS[s.key].map((t, i) => <li key={i}>{t}</li>)}<li><b>Come back to this page and press Visit.</b>{guide?.askName ? ' Type your bot\'s name when asked.' : ''} The chain checks the app\'s records and stamps your gnome.</li></ol>
+                          </details>
+                        )}
                       </div>
                       {!done && (
                         <div className="row">

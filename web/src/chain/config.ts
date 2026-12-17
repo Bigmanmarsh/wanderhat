@@ -56,6 +56,30 @@ export type StopGuide = {
   hint: string
 }
 
+export type Effort = 'easy' | 'medium' | 'harder'
+/** How hard each stop is for a newcomer: easy = one click here, medium = use another site, harder = needs other players or setup. */
+export const EFFORT: Record<string, Effort> = {
+  usernames: 'easy', wugnot: 'easy', hearthstitch: 'easy',
+  someday: 'medium', coblyn: 'medium', orgen: 'medium', undercroft: 'medium', seerhall: 'medium', lode: 'medium', ironhearth: 'medium', apprentice: 'medium',
+  taproom: 'harder', rumble: 'harder', tengen: 'harder', brinewar: 'harder', liarsdice: 'harder',
+}
+export const EFFORT_LABEL: Record<Effort, string> = { easy: 'Easy · one click here', medium: 'Medium · uses another site', harder: 'Harder · needs a friend or setup' }
+export const effortRank = (key: string) => ({ easy: 0, medium: 1, harder: 2 }[EFFORT[key] ?? 'medium'])
+
+/** Step by step for stops on other sites. The last step is always: come back and press Visit. */
+export const STEPS: Record<string, string[]> = {
+  undercroft: ['Press the button to open Undercroft (a page on gno.land).', 'Find the link "Climb down the hatch" and click it.', 'Adena pops up: press Approve.'],
+  seerhall: ['Open Seerhall (a page on gno.land) and pick a question that is still open. Note its number.', 'Click "Forecast". Adena pops up with empty boxes.', 'Press the pencil next to id and type the question number, then the pencil next to prob and type a chance from 1 to 99.', 'Press Approve.'],
+  someday: ['Open Someday and connect Adena there.', 'Write a short letter (to a friend or to future you) and pick when it unlocks.', 'Seal it and approve in Adena.'],
+  coblyn: ['Open Coblyn and connect Adena there.', 'Join the current mining season and approve in Adena.'],
+  orgen: ['Open Orgen (a page on gno.land).', 'Vote for the hero\'s next move in the current round, and approve in Adena.'],
+  rumble: ['Open Realm Rumble and connect Adena there.', 'Create a no-code bot and give it a name. Remember the name.', 'Play one match with it.'],
+  lode: ['Open Lantern & Lode and connect Adena there.', 'Guide your gnome out of today\'s cave before the lantern runs out.'],
+  ironhearth: ['Open Ironhearth Raid and connect Adena there.', 'Pick a class and enlist (free apart from the fee).'],
+  apprentice: ['Open Apprentice and connect Adena there.', 'Pass lesson 1: sign the guestbook.'],
+}
+
+
 export const GUIDES: Record<string, StopGuide> = {
   hearthstitch: { label: 'Place a stitch & get stamped', action: 'stitch', hint: 'One free stitch on the shared canvas. We pick a random cell and colour.' },
   taproom: { label: 'Play a round', action: 'taproom', hint: IS_MAINNET ? 'A guessing game: closest to 2/3 of the average wins the pot. 1 GNOT to enter, real players only. Start a private room and send the invite link to a friend.' : 'A guessing game: closest to 2/3 of the average wins the pot. 1 GNOT to enter. Play real players, or the house gnome (a bot) if nobody is around.' },

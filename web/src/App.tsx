@@ -22,13 +22,14 @@ export default function App() {
       <header className="top">
         <Link to="/" className="brand"><img src="/hat.svg" width="28" height="28" alt="" /> Wanderhat</Link>
         <nav>
+          {!w.addr && <NavLink to="/start" className="start-here">Start here</NavLink>}
           <NavLink to="/me">My gnome</NavLink>
           <NavLink to="/stops">Stops</NavLink>
           <NavLink to="/crawls">Crawls</NavLink>
           <NavLink to="/taproom">Taproom</NavLink>
           <NavLink to="/garden">Leaderboard</NavLink>
           <NavLink to="/perks">Perks</NavLink>
-          <NavLink to="/start">How to start</NavLink>
+          {w.addr && <NavLink to="/start">Help</NavLink>}
         </nav>
         {w.addr
           ? <WalletMenu />

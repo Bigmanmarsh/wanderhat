@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { getCrawl, getStats, gardenPage, recentActivity } from '../chain/rpc'
 import { useLoad, Spinner, gnotText } from '../components/ui'
 import { IS_MAINNET } from '../chain/config'
+import { useWallet } from '../wallet'
 
 const TIERS = [
   ['Common', '56.5%'], ['Uncommon', '29.7%'], ['Rare', '8.2%'], ['Epic', '4.3%'], ['Legendary', '1.25%'],
@@ -10,6 +11,7 @@ const TIERS = [
 const MAIN_CRAWL = '1'
 
 export default function Home() {
+  const w = useWallet()
   const [stats] = useLoad(getStats)
   const [garden] = useLoad(() => gardenPage(1))
   const [feed] = useLoad(recentActivity)
@@ -32,7 +34,7 @@ export default function Home() {
             </Link>
           )}
           <div className="row">
-            <Link className="btn" to="/me">Get my free gnome</Link>
+            {w.installed ? <Link className="btn" to="/me">Get my free gnome</Link> : <Link className="btn" to="/start">Start here: 3 quick steps</Link>}
             <Link className="btn ghost" to="/tour">Take a peek, no wallet needed</Link>
           </div>
           <p className="muted small">{IS_MAINNET
