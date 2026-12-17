@@ -4,7 +4,7 @@ import { useWallet } from '../wallet'
 import { call } from '../chain/adena'
 import { crawlCount, crawlFunnel, crawlHasLink, finishedCrawl, getCrawl, getCrawls, getGnome, getStops, hashInvite, linksSupported, newInviteCode, saveInvite, savedInvite, type Crawl, type Stop } from '../chain/rpc'
 import { HEARTH, web } from '../chain/config'
-import { Note, Spinner, gnotText, short, useLoad, useRunner } from '../components/ui'
+import { Note, Spinner, gnotText, short, useLoad, useRunner, Toast } from '../components/ui'
 import { Mosaic, Thumb } from '../components/StopPics'
 
 // Ready-made routes a community can start from. Only stops that are open are used.
@@ -114,7 +114,7 @@ export function CrawlView() {
   return (
     <>
       <p><Link to="/crawls">← All crawls</Link></p>
-      {r.msg && <Note kind={r.msg.kind}>{r.msg.text}</Note>}
+      <Toast msg={r.msg} onClose={() => r.setMsg(null)} />
       <section className="me">
         <div className="card">
           <span className="pill">Crawl #{c.id}{c.private ? ' · private' : ''}</span>
@@ -292,7 +292,7 @@ export function CrawlNew() {
     <section className="card narrow">
       <h1>Make a crawl</h1>
       <p className="muted">A route through stops for your friends, students or community. It costs only a small fee. You can add a GNOT reward after.</p>
-      {r.msg && <Note kind={r.msg.kind}>{r.msg.text}</Note>}
+      <Toast msg={r.msg} onClose={() => r.setMsg(null)} />
       <label className="fld">Name
         <input className="inp" value={title} maxLength={60} onChange={(e) => setTitle(e.target.value)} placeholder="e.g. First week on Gno.land" />
       </label>

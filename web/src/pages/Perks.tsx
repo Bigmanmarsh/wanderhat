@@ -4,7 +4,7 @@ import { useWallet } from '../wallet'
 import { call } from '../chain/adena'
 import { getGnome, getPerks, hasClaimedPerk, type Perk } from '../chain/rpc'
 import { HEARTH, IS_MAINNET, PERKS, web } from '../chain/config'
-import { Note, Spinner, gnotText, short, useLoad, useRunner } from '../components/ui'
+import { Note, Spinner, gnotText, short, useLoad, useRunner, Toast } from '../components/ui'
 
 const GATE_CODE = `import hearth "${HEARTH}"
 
@@ -49,7 +49,7 @@ export default function Perks() {
       <h1>Gnome perks</h1>
       <p className="muted">Higher-level gnomes get more. A perk is a reward for gnomes at a minimum level: some GNOT each, a link to a members-only place, or both. Levels come from stamps for real use of other teams' apps, checked on chain, so they can't be faked. <b>Anyone can make a perk</b> for their community.</p>
       {me && g && <p className="reward">Your gnome is level <b>{lvl}</b> with {g.stamps.length} stamps. {lvl < 3 && <>{[3, 7, 13][lvl] - g.stamps.length} more to level {lvl + 1}: <Link to="/me">visit stops</Link>.</>}</p>}
-      {r.msg && <Note kind={r.msg.kind}>{r.msg.text}</Note>}
+      <Toast msg={r.msg} onClose={() => r.setMsg(null)} />
       {err && <Note kind="error">{err}</Note>}
       {perks === undefined ? <Spinner /> : perks === null ? (
         <Note>Perks aren't switched on {IS_MAINNET ? 'yet' : 'on testnet'}. They live on Gno.land mainnet.</Note>

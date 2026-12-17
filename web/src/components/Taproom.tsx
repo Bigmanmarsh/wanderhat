@@ -240,8 +240,25 @@ export default function TaproomPanel({ addr, run, busy }: {
   }, 'The house gnome joined your round. In about a minute Adena will ask you to reveal your pick.')
   const me = round.entries.find((e) => e.addr === addr)
   const t = now()
+  // Where the player is: 0 join, 1 reveal, 2 settle & collect, 3 stamp.
+  const revealed = !!me?.revealed
+  const stage = round.settled ? 3 : t >= round.revealEnd ? 2 : t >= round.commitEnd ? 1 : 0
+  const steps = [
+    { label: 'Joined', done: true, now: stage === 0 && !alone, wait: t < round.commitEnd ? `reveal opens in ${mmss(round.commitEnd + SKEW - t)}` : '' },
+    { label: 'Reveal your pick', done: revealed, now: stage === 1 && !revealed, wait: stage === 1 && !revealed ? `${mmss(round.revealEnd - t)} left` : '' },
+    { label: 'Settle & collect', done: round.settled, now: stage === 2, wait: stage === 1 && revealed ? `round ends in ${mmss(round.revealEnd + SKEW - t)}` : '' },
+    { label: 'Press Visit for your stamp', done: false, now: stage === 3 && revealed, wait: '' },
+  ]
   return (
     <div className="tap">
+      <ol className="tap-steps" aria-label="Your Taproom round, step by step">
+        {steps.map((st, i) => (
+          <li key={i} className={st.done ? 'done' : st.now ? 'now' : ''}>
+            <span className="dot">{st.done ? '✓' : i + 1}</span>
+            <span>{st.label}{st.wait && <em> · {st.wait}</em>}</span>
+          </li>
+        ))}
+      </ol>
       <b>Round #{round.id}</b> · {round.entries.length} {round.entries.length === 1 ? 'player' : 'players'}{houseIn && ' (you + the house gnome 🤖)'} · your pick {seat.pick}
       {!round.settled && !houseIn && t < round.commitEnd - 15 && (
         <div className="invite-box small">

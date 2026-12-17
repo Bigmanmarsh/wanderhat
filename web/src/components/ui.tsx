@@ -43,7 +43,7 @@ export function useRunner(after?: () => void) {
   const [msg, setMsg] = useState<Msg>(null)
   const [busy, setBusy] = useState('')
   async function run(label: string, fn: () => Promise<void>, okText: string) {
-    setBusy(label); setMsg({ kind: 'info', text: 'Confirm in Adena…' })
+    setBusy(label); setMsg({ kind: 'info', text: 'Confirm in Adena. After you approve, the chain takes a few seconds…' })
     try {
       await fn()
       setMsg(okText ? { kind: 'ok', text: okText } : null)
@@ -58,3 +58,16 @@ export function useRunner(after?: () => void) {
 }
 
 export const gnotText = (ugnot: number) => (ugnot / 1e6).toLocaleString(undefined, { maximumFractionDigits: 6 })
+
+/** An action message pinned to the bottom of the screen, so it shows wherever the player has scrolled. */
+export function Toast({ msg, onClose }: { msg: Msg; onClose: () => void }) {
+  if (!msg) return null
+  return (
+    <div className={`toast toast-${msg.kind}`} role="status" aria-live="polite">
+      {msg.kind === 'info' && <span className="spin small-spin" aria-hidden="true" />}
+      {msg.kind === 'ok' && <span aria-hidden="true">🎉</span>}
+      <span>{msg.text}</span>
+      <button className="toast-x" onClick={onClose} aria-label="Close">×</button>
+    </div>
+  )
+}

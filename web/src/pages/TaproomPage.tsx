@@ -3,7 +3,7 @@ import { useWallet } from '../wallet'
 import { qeval, qevalString } from '../chain/rpc'
 import { web } from '../chain/config'
 import TaproomPanel, { TAPROOM } from '../components/Taproom'
-import { Note, Spinner, short, useLoad, useRunner } from '../components/ui'
+import { Note, Spinner, short, useLoad, useRunner, Toast } from '../components/ui'
 
 type Round = { id: number; commitEnd: number; revealEnd: number; settled: boolean; entries: { addr: string; revealed: boolean }[] }
 
@@ -28,7 +28,7 @@ export default function TaproomPage() {
       <div className="split">
         <div className="card">
           <h2>Play a round</h2>
-          {r.msg && <Note kind={r.msg.kind}>{r.msg.text}</Note>}
+          <Toast msg={r.msg} onClose={() => r.setMsg(null)} />
           {w.addr
             ? <TaproomPanel addr={w.addr} run={r.run} busy={r.busy} />
             : <><p>{new URLSearchParams(window.location.search).has('room') ? <><b>You're invited to Taproom room #{new URLSearchParams(window.location.search).get('room')}.</b> Connect your wallet to join it.</> : 'Connect your wallet to play.'}</p><button className="btn" onClick={w.connect} disabled={w.busy}>Connect Adena</button></>}

@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom'
 import { useWallet } from '../wallet'
 import { call, callMany, type Step } from '../chain/adena'
 import { starterGnot } from '../chain/house'
-import { getCrawls, getGnome, nftOf, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
-import { EFFORT, EFFORT_LABEL, GUIDES, HEARTH, IS_MAINNET, NFT, STEPS, effortRank, shotOf, web } from '../chain/config'
+import { getCrawls, getGnome, nftOf, getStops, isReady, qeval, stitchColor, type Stop } from '../chain/rpc'
+import { APP, EFFORT, EFFORT_LABEL, GUIDES, HEARTH, IS_MAINNET, NFT, STEPS, effortRank, shotOf, web } from '../chain/config'
+import { OrgenPanel, SeerhallPanel } from '../components/QuickStops'
 import TaproomPanel from '../components/Taproom'
-import { GnomeImg, Note, Spinner, Tier, gnotText, useLoad } from '../components/ui'
+import { GnomeImg, Note, Spinner, Tier, gnotText, useLoad, Toast } from '../components/ui'
 import LevelUp, { LEVEL_NAMES, useLevelUp } from '../components/LevelUp'
 
 const STITCH = 'gno.land/r/g1ehtav8lrn8aw8fg2dcwr93ey4ulawvd5akf4mk/hearthstitch'
@@ -55,7 +56,7 @@ function MeFor() {
   const addr = w.addr
 
   async function run(label: string, fn: () => Promise<void>, okText: string) {
-    setBusy(label); setMsg({ kind: 'info', text: 'Confirm in Adena…' })
+    setBusy(label); setMsg({ kind: 'info', text: 'Confirm in Adena. After you approve, the chain takes a few seconds…' })
     try {
       await fn()
       setMsg({ kind: 'ok', text: okText })
@@ -135,6 +136,16 @@ function MeFor() {
   },
     `Wrapped 0.1 GNOT and stamped at ${s.name}!`)
 
+  // App action + stamp in one popup, for apps we can call directly.
+  const enter = (s: Stop) => run('enter', () => doAndStamp(s, { pkg: APP.undercroft, func: 'Enter', args: [] }, 40_000_000),
+    `You climbed down into the Undercroft and got stamped at ${s.name}!`)
+  const joinSeason = (s: Stop) => run('season', () => doAndStamp(s, { pkg: APP.coblyn, func: 'Join', args: [] }, 60_000_000),
+    `You joined the Coblyn mining season and got stamped! Mine on coblyn.xyz whenever you like.`)
+  const forecast = (s: Stop, id: number, prob: number) => run('forecast', () => doAndStamp(s, { pkg: APP.seerhall, func: 'Forecast', args: [String(id), String(prob)] }, 40_000_000),
+    `You forecast ${prob}% on question #${id} and got stamped at ${s.name}!`)
+  const vote = (s: Stop, round: number, choice: number) => run('vote', () => doAndStamp(s, { pkg: APP.orgen, func: 'Vote', args: [String(round), String(choice)] }, 60_000_000),
+    `Your vote is in for round ${round}, and you got stamped at ${s.name}!`)
+
   const mintNft = () => run('nft', () => call(addr, NFT, 'Mint', [], {
     gas: 80_000_000, landed: async () => !!(await nftOf(addr)),
   }), 'Your gnome is now a soulbound NFT. Its picture keeps updating as it earns stamps.')
@@ -154,7 +165,7 @@ function MeFor() {
 
   return (
     <>
-      {msg && <Note kind={msg.kind}>{msg.text}</Note>}
+      <Toast msg={msg} onClose={() => setMsg(null)} />
       {jump && <LevelUp addr={addr} from={jump.from} to={jump.to} stamps={g ? g.stamps.length : 0} onClose={closeJump} />}
       {gErr && <Note kind="error">Couldn't read the chain: {gErr}</Note>}
       {g === null ? (
@@ -205,7 +216,7 @@ function MeFor() {
                   const done = g.stamps.includes(s.key)
                   const guide = GUIDES[s.key]
                   return (
-                    <div key={s.key} className={`stop ${done ? 'done' : ''} ${!done && guide?.action === 'taproom' ? 'wide' : ''}`}>
+                    <div key={s.key} className={`stop ${done ? 'done' : ''} ${!done && ['taproom', 'forecast', 'vote'].includes(guide?.action ?? '') ? 'wide' : ''}`}>
                       <div className="stop-main">
                         {shotOf(s.key) && <img className="stop-thumb" src={shotOf(s.key)!} alt="" loading="lazy" width={128} height={72} />}
                         <div>
@@ -228,11 +239,22 @@ function MeFor() {
                             ? <TaproomPanel addr={addr} run={run} busy={busy} />
                             : guide?.action === 'wrap'
                             ? <button className="btn small" onClick={() => wrap(s)} disabled={!!busy}>{busy === 'wrap' ? 'Waiting…' : guide.label}</button>
+                            : guide?.action === 'enter'
+                            ? <button className="btn small" onClick={() => enter(s)} disabled={!!busy}>{busy === 'enter' ? 'Waiting…' : guide.label}</button>
+                            : guide?.action === 'join'
+                            ? <button className="btn small" onClick={() => joinSeason(s)} disabled={!!busy}>{busy === 'season' ? 'Waiting…' : guide.label}</button>
+                            : guide?.action === 'forecast'
+                            ? <SeerhallPanel busy={!!busy} fallback={guide.url!} onGo={(id, p) => forecast(s, id, p)} />
+                            : guide?.action === 'vote'
+                            ? <OrgenPanel busy={!!busy} fallback={guide.url!} load={() => qeval(APP.orgen, 'CurrentRound()')} onGo={(r, c) => vote(s, r, c)} />
                             : guide?.action === 'name'
                             ? <button className="btn small" onClick={() => register(s)} disabled={!!busy}>{busy === 'name' ? 'Waiting…' : guide.label}</button>
                             : guide?.url && <a className="btn ghost small" href={guide.url} target="_blank" rel="noreferrer">{guide.label}</a>}
+                          {!ready?.[s.key] && ['enter', 'join', 'forecast', 'vote'].includes(guide?.action ?? '') && guide?.url && (
+                            <a className="muted small" href={guide.url} target="_blank" rel="noreferrer">or open {s.name} ↗</a>
+                          )}
                           {/* One-click stops stamp in the same popup; the rest need Visit after using the app. */}
-                          {(ready?.[s.key] || !['stitch', 'wrap', 'name'].includes(guide?.action ?? '')) && (
+                          {(ready?.[s.key] || !['stitch', 'wrap', 'name', 'enter', 'join', 'forecast', 'vote'].includes(guide?.action ?? '')) && (
                             <button className={ready?.[s.key] ? 'btn small' : 'btn ghost small'} onClick={() => visit(s)} disabled={!!busy}>{busy === s.key ? 'Checking…' : 'Visit'}</button>
                           )}
                         </div>
