@@ -16,6 +16,13 @@ const saveSeat = (a: string, s: Seat | null) => { try { s ? localStorage.setItem
 // past each deadline before sending Reveal or Settle, for the next block.
 const now = chainNow
 const SKEW = 8
+// A private room stays open longer, so a friend has time to open the link,
+// connect a wallet and join: 30 minutes to join, then 15 to reveal.
+const ROOM_JOIN = 1800
+const ROOM_REVEAL = 900
+const isRoom = (r: { start: number; commitEnd: number }) => r.commitEnd - r.start > 600
+export const roomLink = (id: number) => `${window.location.origin}/taproom?room=${id}`
+const inviteParam = () => { const n = Number(new URLSearchParams(window.location.search).get('room')); return Number.isInteger(n) && n >= 0 && new URLSearchParams(window.location.search).has('room') ? n : null }
 const mmss = (s: number) => `${Math.floor(Math.max(0, s) / 60)}:${String(Math.max(0, s) % 60).padStart(2, '0')}`
 
 async function roundCount() { return Number((await qeval(TAPROOM, 'RoundCount()')).match(/\d+/)![0]) }
@@ -24,7 +31,8 @@ async function openRounds(): Promise<Round[]> {
   const n = await roundCount()
   const from = Math.max(0, n - 20)
   const list: Round[] = JSON.parse(await qevalString(TAPROOM, `RoundsJSON(${from}, 20)`))
-  return list.filter((r) => !r.settled && now() < r.commitEnd - 30 && r.entries.length < 10)
+  // Private rooms (longer join window) are left out of the public quick-join.
+  return list.filter((r) => !r.settled && !isRoom(r) && now() < r.commitEnd - 30 && r.entries.length < 10)
 }
 function newSalt() { return Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('') }
 
@@ -41,6 +49,15 @@ export default function TaproomPanel({ addr, run, busy }: {
   const [owed, setOwed] = useState(0)
   const [house, setHouse] = useState<string | null>(null)
   const asked = useRef('')
+  const [invite, setInvite] = useState<number | null>(inviteParam)
+  const [invited, setInvited] = useState<Round | null | 'gone'>(null)
+  const [code, setCode] = useState('')
+  useEffect(() => {
+    if (invite === null) { setInvited(null); return }
+    let live = true
+    getRound(invite).then((r) => live && setInvited(r)).catch(() => live && setInvited('gone'))
+    return () => { live = false }
+  }, [invite, seat])
   useEffect(() => { houseInfo().then(setHouse) }, [])
   // Switching wallets in Adena changes addr: load that wallet's own sealed pick.
   const [seatOf, setSeatOf] = useState(addr)
@@ -66,7 +83,7 @@ export default function TaproomPanel({ addr, run, busy }: {
     return () => { live = false; clearInterval(t) }
   }, [seat, addr])
 
-  const join = (roundId: number | null, withHouse = false) => {
+  const join = (roundId: number | null, withHouse = false, room = false) => {
     const p = Number(pick)
     if (!Number.isInteger(p) || p < 0 || p > 100) return run('tap', async () => { throw new Error('Pick a whole number from 0 to 100.') }, '')
     return run('tap', async () => {
@@ -86,7 +103,7 @@ export default function TaproomPanel({ addr, run, busy }: {
       try {
         const joinStep = { pkg: TAPROOM, func: 'Join', args: [String(id), commit], send: '1000000ugnot' }
         // A house game is short (1 minute to seal, 5 to reveal); a round for real players stays open longer.
-        const start = { pkg: TAPROOM, func: 'NewRound', args: withHouse ? ['60', '300', '0'] : ['300', '300', '0'] }
+        const start = { pkg: TAPROOM, func: 'NewRound', args: withHouse ? ['60', '300', '0'] : room ? [String(ROOM_JOIN), String(ROOM_REVEAL), '0'] : ['300', '300', '0'] }
         await callMany(addr, fresh ? [start, joinStep] : [joinStep], { gas: fresh ? 60_000_000 : 30_000_000, landed: joined })
       } catch (e) {
         if (!(await joined().catch(() => false))) { saveSeat(addr, null); throw e }
@@ -97,7 +114,9 @@ export default function TaproomPanel({ addr, run, busy }: {
           throw new Error(`${(e as Error).message} Your round stays open for real players.`)
         }
       }
-    }, withHouse
+    }, room && roundId === null
+      ? 'Your room is open! Send the invite link (or the room code) to whoever you want to play. They have 30 minutes to join.'
+      : withHouse
       ? 'You are in against the house gnome! Both picks are sealed. In about a minute Adena will ask you to reveal your pick: approve it (you have 5 minutes). Keep this page open.'
       : 'You are in! Your pick is sealed. Come back when the reveal window opens.')
   }
@@ -165,9 +184,16 @@ export default function TaproomPanel({ addr, run, busy }: {
           Example: picks 30 and 60 → average 45 → target 30, so 30 wins. Tip: low picks win.
         </p>
         <label>Your pick (0 to 100): <input value={pick} onChange={(e) => setPick(e.target.value)} size={4} inputMode="numeric" /></label>
+        {invite !== null && invited !== null && (invited === 'gone' || invited.settled || now() >= invited.commitEnd - 15
+          ? <p className="small">Room #{invite} is closed for joining. Ask your friend to start a new room and send you the new link.</p>
+          : invited.entries.some((e) => e.addr === addr)
+            ? <p className="small">You are already in room #{invite}.</p>
+            : <p className="small invite"><b>You're invited to room #{invite}</b> ({invited.entries.length} in, closes in {mmss(invited.commitEnd - now())}). Choose your pick, then:{' '}
+                <button className="btn small" disabled={b} onClick={() => join(invite)}>Join room #{invite} (1 GNOT)</button></p>)}
         {house && (
           <button className="btn small" disabled={b} onClick={() => join(null, true)}>Play the house gnome now (1 GNOT)</button>
         )}
+        <button className="btn small" disabled={b} onClick={() => join(null, false, true)}>Start a private room & invite friends (1 GNOT)</button>
         {open === null ? <span className="muted small">Looking for open rounds…</span> : open.length > 0 ? (
           <button className={house ? 'btn ghost small' : 'btn small'} disabled={b} onClick={() => join(open[0].id)}>
             Join real players in round #{open[0].id} ({open[0].entries.length} in, closes in {mmss(open[0].commitEnd - now())})
@@ -175,8 +201,13 @@ export default function TaproomPanel({ addr, run, busy }: {
         ) : (
           <button className={house ? 'btn ghost small' : 'btn small'} disabled={b} onClick={() => { if (!house || confirm('Start a round for REAL players? It only counts if another person joins within 5 minutes and both reveal. (Want to play now? Cancel and press "Play the house gnome now".)')) join(null) }}>Start a round for real players (1 GNOT)</button>
         )}
+        <span className="small">Have a room code?{' '}
+          <input value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))} size={6} inputMode="numeric" placeholder="e.g. 42" />{' '}
+          <button className="btn ghost small" disabled={b || code === ''} onClick={() => setInvite(Number(code))}>Find room</button>
+        </span>
         {collectBtn}
         <p className="muted small">
+          A private room gives you a link to send to whoever you want to play: friends have 30 minutes to join.
           A round only counts if at least 2 players reveal.
           {house && ' No one around? The house gnome (a bot) plays you: once a day, gnome owners only. It knows the trick and always picks 0, so the best you can do is tie and get your GNOT back. Win or lose, a finished round earns your Taproom stamp.'}
         </p>
@@ -202,6 +233,13 @@ export default function TaproomPanel({ addr, run, busy }: {
   return (
     <div className="tap">
       <b>Round #{round.id}</b> · {round.entries.length} {round.entries.length === 1 ? 'player' : 'players'}{houseIn && ' (you + the house gnome 🤖)'} · your pick {seat.pick}
+      {!round.settled && !houseIn && t < round.commitEnd - 15 && (
+        <div className="invite-box small">
+          <b>Invite people:</b> room code <code>{round.id}</code>{' '}
+          <button className="btn ghost small" onClick={() => navigator.clipboard?.writeText(roomLink(round.id)).then(() => alert('Invite link copied. Anyone with it can join this round.'))}>Copy invite link</button>{' '}
+          <a className="btn ghost small" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Play me in the Wanderhat Taproom on Gno.land (1 GNOT, closest to 2/3 of the average wins the pot): ${roomLink(round.id)}`)}`}>Share on WhatsApp</a>
+        </div>
+      )}
       {t < round.commitEnd + SKEW && <p className="small">{houseIn ? 'Picks sealed.' : 'Waiting for others to join.'} Reveal opens in <b>{mmss(round.commitEnd + SKEW - t)}</b>.</p>}
       {alone && house && t < round.commitEnd - 15 && (
         <p className="small">Changed your mind, or nobody's coming? <button className="btn small" disabled={b} onClick={bringHouse}>Play the house gnome in this round</button></p>

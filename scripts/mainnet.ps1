@@ -29,19 +29,40 @@ $Pkgs = @(
   @("gno\r\stops\undercroft",  "gno.land/r/$Me/wanderhat/stops/undercroft/v1",       200000000, 10000000),
   @("gno\r\stops\wugnot2",     "gno.land/r/$Me/wanderhat/stops/wugnot/v2",           200000000, 10000000),
   @("gno\r\stops\seerhall",    "gno.land/r/$Me/wanderhat/stops/seerhall/v1",         200000000, 10000000),
+  @("gno\r\stops\someday",     "gno.land/r/$Me/wanderhat/stops/someday/v1",          200000000, 10000000),
+  @("gno\r\stops\coblyn",      "gno.land/r/$Me/wanderhat/stops/coblyn/v1",           200000000, 10000000),
+  @("gno\r\stops\orgen",       "gno.land/r/$Me/wanderhat/stops/orgen/v1",            200000000, 10000000),
+  @("gno\r\stops\lode",        "gno.land/r/$Me/wanderhat/stops/lode/v1",             200000000, 10000000),
+  @("gno\r\stops\ironhearth",  "gno.land/r/$Me/wanderhat/stops/ironhearth/v1",       200000000, 10000000),
+  @("gno\r\stops\apprentice",  "gno.land/r/$Me/wanderhat/stops/apprentice/v1",       200000000, 10000000),
+  @("gno\r\stops\rumble",      "gno.land/r/$Me/wanderhat/stops/rumble/v1",           200000000, 10000000),
   @("gno\r\stops\hearthstitch","gno.land/r/$Me/wanderhat/stops/hearthstitch/v1",     200000000, 10000000)
 )
 # Stops the Hearth does not seed itself: key, name, app, checker, item, category, how (how: at most 90 characters)
 $NewStops = @(
   @("undercroft", "Undercroft",   "gno.land/r/g1qxrget3ve4rcvg89m4cl39r5h6waxr5xy624ee/undercroft",      "gno.land/r/$Me/wanderhat/stops/undercroft/v1", "cellarkey",   "adventure", "Climb down the hatch into the Undercroft dungeon"),
   @("wugnot",     "Wrapped GNOT", "gno.land/r/gnoland/wugnot",                                            "gno.land/r/$Me/wanderhat/stops/wugnot/v2",     "silvercoin",  "money",     "Wrap a little GNOT into wugnot, the token Gno apps trade"),
-  @("seerhall",   "Seerhall",     "gno.land/r/g10y4q0lhfkynwmnsg5vwme0558l38ez94t39epw/seerhall/hall",    "gno.land/r/$Me/wanderhat/stops/seerhall/v1",   "spellscroll", "forecasting", "Forecast one open question in the Seerhall")
+  @("seerhall",   "Seerhall",     "gno.land/r/g10y4q0lhfkynwmnsg5vwme0558l38ez94t39epw/seerhall/hall",    "gno.land/r/$Me/wanderhat/stops/seerhall/v1",   "spellscroll", "forecasting", "Forecast one open question in the Seerhall"),
+  @("someday",    "Someday",      "gno.land/r/g15mhhh6zg05lnarruds46u690mpgjfxad0nlzah/someday",       "gno.land/r/$Me/wanderhat/stops/someday/v1",    "lantern",     "letters",     "Seal a time capsule in Someday: a letter that unlocks later"),
+  @("coblyn",     "Coblyn",       "gno.land/r/nym-coblyn000/coblyn/miner/v2",                          "gno.land/r/$Me/wanderhat/stops/coblyn/v1",     "hammer",      "games",       "Join the Coblyn mining season (a GPU mining game)"),
+  @("orgen",      "Orgen",        "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen",          "gno.land/r/$Me/wanderhat/stops/orgen/v1",      "compass",     "adventure",   "Cast one vote on the next move of Orgen, the hero everyone plays"),
+  @("lode",       "Lantern & Lode","gno.land/r/g1uepjxe025jhquq7laee2qvnrp2kv2mp7uwc6ml/lode",          "gno.land/r/$Me/wanderhat/stops/lode/v1",       "lantern",     "puzzles",     "Guide your gnome out of the daily Lantern & Lode cave"),
+  @("ironhearth", "Ironhearth Raid","gno.land/r/g1ukmz5gwej35m3cc0xmek7y477gz8u8kwu93ezd/ironhearth_v5", "gno.land/r/$Me/wanderhat/stops/ironhearth/v1", "torch",       "games",       "Pick a class and enlist in the Ironhearth tavern raid"),
+  @("apprentice", "Apprentice",   "gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0", "gno.land/r/$Me/wanderhat/stops/apprentice/v1", "spellscroll", "learning",    "Pass one lesson of Apprentice, the Gno course where the chain grades your homework"),
+  @("rumble",     "Realm Rumble", "gno.land/r/g13lyxkm24zf875kuczhv4z45smvmp8me7v3cdg3/rumble",          "gno.land/r/$Me/wanderhat/stops/rumble/v1",     "robotbuddy",  "games",       "Build a no-code bot in Realm Rumble and play one match with it")
 )
 # The app each checker imports: if it is not on mainnet the checker cannot deploy, so it is skipped.
 $AppOf = @{
   "taproom"      = "gno.land/r/g1vxsg6ht4nklaud70yaszcgkhc9ttancr9nlzzq/taproom/v2"
   "undercroft"   = "gno.land/r/g1qxrget3ve4rcvg89m4cl39r5h6waxr5xy624ee/undercroft"
   "seerhall"     = "gno.land/r/g10y4q0lhfkynwmnsg5vwme0558l38ez94t39epw/seerhall/hall"
+  "someday"      = "gno.land/r/g15mhhh6zg05lnarruds46u690mpgjfxad0nlzah/someday"
+  "coblyn"       = "gno.land/r/nym-coblyn000/coblyn/miner/v2"
+  "orgen"        = "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen"
+  "lode"         = "gno.land/r/g1uepjxe025jhquq7laee2qvnrp2kv2mp7uwc6ml/lode"
+  "ironhearth"   = "gno.land/r/g1ukmz5gwej35m3cc0xmek7y477gz8u8kwu93ezd/ironhearth_v5"
+  "apprentice"   = "gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0"
+  "rumble"       = "gno.land/r/g13lyxkm24zf875kuczhv4z45smvmp8me7v3cdg3/rumble"
   "hearthstitch" = "gno.land/r/g1ehtav8lrn8aw8fg2dcwr93ey4ulawvd5akf4mk/hearthstitch"
 }
 
@@ -157,6 +178,11 @@ foreach ($key in @("taproom", "hearthstitch")) {
   if ($active -and -not (Test-OnChain $checker)) {
     Write-Host "switching off $key (its app is not on mainnet yet) ..." -ForegroundColor Yellow
     if ((Invoke-Gnokey "maketx call -pkgpath $Hearth -func SetStopActive -gas-fee 60000ugnot -gas-wanted 60000000 -args $(Q $key) -args false") -ne 0) { Stop-Here "FAILED switching off $key." }
+    Start-Sleep -Seconds 6
+  }
+  if (-not $active -and (Test-Enabled $checker)) {
+    Write-Host "switching on $key (its checker is live) ..." -ForegroundColor Cyan
+    if ((Invoke-Gnokey "maketx call -pkgpath $Hearth -func SetStopActive -gas-fee 60000ugnot -gas-wanted 60000000 -args $(Q $key) -args true") -ne 0) { Stop-Here "FAILED switching on $key." }
     Start-Sleep -Seconds 6
   }
 }

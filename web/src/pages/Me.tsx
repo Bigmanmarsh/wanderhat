@@ -30,7 +30,7 @@ function MeFor() {
   useEffect(() => { const t = setInterval(() => setReadyTick((x) => x + 1), 12000); return () => clearInterval(t) }, [])
   const [ready] = useLoad(async () => {
     if (!w.addr || !stops) return {} as Record<string, boolean>
-    const pairs = await Promise.all(stops.map(async (s) => [s.key, await isReady(s.checker, w.addr!).catch(() => false)] as const))
+    const pairs = await Promise.all(stops.map(async (s) => [s.key, GUIDES[s.key]?.askName ? false : await isReady(s.checker, w.addr!).catch(() => false)] as const))
     return Object.fromEntries(pairs)
   }, [w.addr, stops, bump, readyTick])
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)
@@ -95,11 +95,18 @@ function MeFor() {
   }), 'You are on the crawl. Every route stamp you earn from now on counts toward its reward.')
 
   const visit = (s: Stop) => run(s.key, async () => {
-    // null = the read failed (the public RPC sometimes can't see new realms); let the chain decide.
-    if ((await isReady(s.checker, addr).catch(() => null)) === false) {
+    // Some checkers need a name from the player (e.g. their Realm Rumble bot); the chain checks it.
+    const ask = GUIDES[s.key]?.askName
+    const args: string[] = []
+    if (ask) {
+      const name = (window.prompt(ask) ?? '').trim()
+      if (!name) throw new Error('No name typed, so nothing was sent.')
+      args.push(name)
+    } else if ((await isReady(s.checker, addr).catch(() => null)) === false) {
+      // null = the read failed (the public RPC sometimes can't see new realms); let the chain decide.
       throw new Error(`The chain doesn't show you at ${s.name} yet. ${GUIDES[s.key]?.hint ?? s.how}`)
     }
-    await call(addr, s.checker, 'Visit', [], {
+    await call(addr, s.checker, 'Visit', args, {
       gas: 80_000_000, landed: async () => !!(await getGnome(addr))?.stamps.includes(s.key),
     })
   }, `Stamped at ${s.name}!`)

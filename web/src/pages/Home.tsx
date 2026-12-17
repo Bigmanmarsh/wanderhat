@@ -46,7 +46,7 @@ export default function Home() {
 
       <section className="three">
         <div className="card"><h3>1 · Get an egg</h3><p>Connect the Adena wallet and press one button. Your egg is free.</p></div>
-        <div className="card"><h3>2 · Visit apps</h3><p>Place a stitch, claim a name, play a round. One click each, and every app stamps your gnome.</p></div>
+        <div className="card"><h3>2 · Visit apps</h3><p>{IS_MAINNET ? 'Claim a name, forecast a question, seal a time capsule.' : 'Place a stitch, claim a name, play a round.'} One click each, and every app stamps your gnome.</p></div>
         <div className="card"><h3>3 · Hatch and win</h3><p>Your first stamp hatches a one-of-a-kind gnome. Finish the crawl and collect your GNOT.</p></div>
       </section>
 

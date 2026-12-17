@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { getCrawl, getStops, gardenPage, type Stop } from '../chain/rpc'
-import { GUIDES } from '../chain/config'
+import { GUIDES, IS_MAINNET } from '../chain/config'
 import { GnomeImg, Tier, gnotText, useLoad } from '../components/ui'
 
 /**
@@ -97,7 +97,7 @@ export default function Tour() {
               </div>
             </div>
           )}
-          {!finished && <p className="muted small">Want the real thing? <Link to="/me">Get your free gnome</Link>. New wallets get 5 test GNOT from us.</p>}
+          {!finished && <p className="muted small">Want the real thing? <Link to="/me">Get your free gnome</Link>.{IS_MAINNET ? ' Your egg is free; mainnet fees are tiny.' : ' New wallets get 5 test GNOT from us.'}</p>}
         </div>
       </div>
     </section>

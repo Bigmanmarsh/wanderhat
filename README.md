@@ -27,13 +27,20 @@ Every Wanderhat package is deployed on `gnoland-1`, and all of them passed GPAS 
 | The Hearth | [`gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1`](https://gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1) |
 | Gnome art (on-chain SVG) | `gno.land/p/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/gnomeart/v0` |
 | Soulbound gnome NFT (GRC721) | `gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/nft/v1` |
-| Stop checkers | `…/wanderhat/stops/usernames/v1`, `…/stops/taproom/v1`, `…/stops/undercroft/v1`, `…/stops/wugnot/v2`, `…/stops/seerhall/v1` |
+| Stop checkers | `…/wanderhat/stops/usernames/v1`, `…/stops/taproom/v1`, `…/stops/undercroft/v1`, `…/stops/wugnot/v2`, `…/stops/seerhall/v1`, `…/stops/someday/v1`, `…/stops/coblyn/v1`, `…/stops/orgen/v1` |
 
-**Open stops on mainnet:** Gno.land usernames, Taproom, Undercroft, Wrapped GNOT, Seerhall. Hearthstitch is switched off until its app is deployed on mainnet, and the other testnet stops join once their apps are on mainnet. On mainnet the site says plainly what costs real GNOT (Taproom entry is 1 GNOT, refunded if a round is void), and the free starter GNOT and the house bot stay testnet-only.
+**Open stops on mainnet (8):** Gno.land usernames, Taproom, Undercroft, Wrapped GNOT, Seerhall, Someday (time capsules), Coblyn (a GPU mining game) and Orgen (one hero voted on by everyone). Every one of these is another team's live mainnet app; Wanderhat only reads their records.
+
+**Ready and waiting (5):** checkers for Hearthstitch, Lantern & Lode, Ironhearth Raid, Realm Rumble and Apprentice are written, tested on Gno v1.9.0 and checked against each app's real testnet records. The deploy script opens each one only after its app is live on mainnet, so no stop ever points at an app that isn't there. Realm Rumble has no per-wallet lookup, so its Visit takes the player's bot name and the checker confirms the signer owns that bot and that it has played a match. On mainnet the site says plainly what costs real GNOT (Taproom entry is 1 GNOT, refunded if a round is void), and the free starter GNOT and the house bot stay testnet-only.
+
+**Funded crawl #1:** "First crawl on Gno.land mainnet" (usernames, Wrapped GNOT, Undercroft, Seerhall) holds 6 real GNOT and pays 1 GNOT to each of the first six finishers: [wanderhat.vercel.app/crawls/1](https://wanderhat.vercel.app/crawls/1).
 
 **First mainnet gnome:** `Join` at [block 2339097](https://rpc.gno.land/tx?hash=0xA62A0955E7FD21D19A8C60924BE06124B95113CFA235184464167283E43008FD), then a username registered and stamped in one transaction at [block 2339104](https://rpc.gno.land/tx?hash=0x64904A60E388A3DA4ACA75AEC83554D56AA50C55AA9456A5855DF1711954DC96). That wallet is the builder's own; it proves the full path works on mainnet.
 
 ### New since the demo video
+
+- **Taproom private rooms:** start a room and the site gives you a room code, an invite link and a WhatsApp share button. Friends get 30 minutes to join, and rooms stay out of the public quick-join. No chain change: Taproom already lets anyone join a round by its number.
+- **Soulbound gnome NFT on mainnet:** the first one (token #1) was minted by the builder's level-1 gnome, and the public gnome page now shows each gnome's stamps and its NFT.
 - **Invite links for private crawls** (mainnet Hearth): `CreateCrawlWithLink`, `JoinCrawlWithCode`, `SetInviteCode`. The chain stores only a SHA-256 of the code, so the link is the key; the owner can replace it and the old link stops working.
 - **Crawl progress, live from the chain:** each crawl page shows how many joined gnomes hold each route stamp, so a host sees where people get stuck.
 - **"Finished this crawl" as a pass:** any realm can call `FinishedCrawl(addr, id)` to gate an allowlist, a role or a beta on walking a crawl. The crawl page shows the code and checks any wallet.

@@ -31,13 +31,13 @@ export default function TaproomPage() {
           {r.msg && <Note kind={r.msg.kind}>{r.msg.text}</Note>}
           {w.addr
             ? <TaproomPanel addr={w.addr} run={r.run} busy={r.busy} />
-            : <><p>Connect your wallet to play.</p><button className="btn" onClick={w.connect} disabled={w.busy}>Connect Adena</button></>}
+            : <><p>{new URLSearchParams(window.location.search).has('room') ? <><b>You're invited to Taproom room #{new URLSearchParams(window.location.search).get('room')}.</b> Connect your wallet to join it.</> : 'Connect your wallet to play.'}</p><button className="btn" onClick={w.connect} disabled={w.busy}>Connect Adena</button></>}
         </div>
         <div className="card">
           <h2>How it works</h2>
           <ol className="steps">
             <li><b>Join</b> with 1 GNOT. Your number is sealed, so nobody can copy it.</li>
-            <li><b>Reveal</b> your number when the join window closes (1 minute against the house gnome, 5 with real players).</li>
+            <li><b>Reveal</b> your number when the join window closes (5 minutes in a public round, 30 in a private room).</li>
             <li><b>Settle</b> after the reveal window. The closest pick wins the pot. Against the house gnome, it settles for you.</li>
           </ol>
           <p className="muted small">If fewer than 2 players reveal, the round is void and everyone can collect their 1 GNOT back. Playing also earns the Taproom stamp for your gnome. Taproom is a separate app; <a href={web(TAPROOM)} target="_blank" rel="noreferrer">see it on gno.land</a>.</p>
@@ -59,7 +59,7 @@ export default function TaproomPage() {
           </tbody>
         </table>
       )}
-      <p className="muted small">Tip: share this page with a friend. A round needs 2 players to count. <Link to="/crawls">Or walk a crawl.</Link></p>
+      <p className="muted small">Tip: press "Start a private room" and send the invite link to a friend. A round needs 2 players to count. <Link to="/crawls">Or walk a crawl.</Link></p>
     </>
   )
 }
