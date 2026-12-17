@@ -225,6 +225,8 @@ if (Test-OnChain $Quests) {
     $stopOf = $key.Split("-")[0]
     $chk = if ($CheckerOf.ContainsKey($stopOf)) { $CheckerOf[$stopOf] } else { $Quests }
     if (-not (Test-OnChain $chk)) { Write-Host "not opening $key : its checker is not deployed" -ForegroundColor Yellow; continue }
+    # A stop checker's own harder stamps wait until GPAS has switched it on (its deposit is paid then, so that comes first).
+    if ($chk -ne $Quests -and -not (Test-Enabled $chk)) { Write-Host "later: $key (run again once its checker is switched on)" -ForegroundColor DarkGray; continue }
     if ((Query "vm/qeval" "$Hearth.StopActive(`"$key`")") -like "(true*") { Write-Host "quest already open: $key" -ForegroundColor DarkGray; continue }
     $known = (Query "vm/qeval" "$Hearth.StopChecker(`"$key`")") -notlike '*"" string*'
     if (-not $known) {
