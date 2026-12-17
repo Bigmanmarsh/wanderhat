@@ -3,8 +3,8 @@ import { Link } from 'react-router-dom'
 import { gardenPage, leaderboard } from '../chain/rpc'
 import { useWallet } from '../wallet'
 import { Note, Spinner, Tier, useLoad, short } from '../components/ui'
+import { LEVEL_AT, LEVEL_NAMES, MAX_LEVEL } from '../chain/config'
 
-const LEVEL_NAMES = ['Wanderer', 'Regular', 'Veteran', 'Legend of the Tavern'] // same as gnomeart on chain
 
 function Leaderboard() {
   const w = useWallet()
@@ -17,7 +17,7 @@ function Leaderboard() {
       {err && <Note kind="error">{err}</Note>}
       {!rows ? <Spinner /> : rows.length === 0 ? <p className="muted">No hatched gnomes yet. <Link to="/me">Be the first.</Link></p> : (
         <>
-          {mine && <p className="reward">Your gnome is <b>#{mine.rank}</b> of {rows.length}. {mine.level < 3 && <>{[3, 7, 13][mine.level] - mine.stamps} more {[3, 7, 13][mine.level] - mine.stamps === 1 ? 'stamp' : 'stamps'} to level {mine.level + 1}. <Link to="/perks">See the perks</Link></>}</p>}
+          {mine && <p className="reward">Your gnome is <b>#{mine.rank}</b> of {rows.length}. {mine.level < MAX_LEVEL && <>{LEVEL_AT[mine.level + 1] - mine.stamps} more {LEVEL_AT[mine.level + 1] - mine.stamps === 1 ? 'stamp' : 'stamps'} to level {mine.level + 1}. <Link to="/perks">See the perks</Link></>}</p>}
           <table className="board">
             <thead><tr><th>#</th><th>Gnome</th><th>Level</th><th>Stamps</th></tr></thead>
             <tbody>

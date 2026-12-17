@@ -3,6 +3,7 @@ import { getGnome, nftOf } from '../chain/rpc'
 import { HEARTH, NFT, web } from '../chain/config'
 import { GnomeImg, Note, Spinner, Tier, useLoad, short } from '../components/ui'
 import LevelUp, { useLevelUp } from '../components/LevelUp'
+import { levelFor } from '../chain/config'
 
 export default function GnomePage() {
   const { addr = '' } = useParams()
@@ -18,7 +19,7 @@ export default function GnomePage() {
       <div className="me-art"><GnomeImg addr={addr} size={300} /></div>
       <div>
         <h1>{g.hatched ? <>{g.founder && 'Founder '}<Tier t={g.tier} /> gnome</> : 'An unhatched egg'}</h1>
-        <p className="muted">Owner {short(addr)} · level {g.level} · {g.stamps.length} {g.stamps.length === 1 ? "stamp" : "stamps"}</p>
+        <p className="muted">Owner {short(addr)} · level {levelFor(g.stamps.length)} · {g.stamps.length} {g.stamps.length === 1 ? "stamp" : "stamps"}</p>
         {g.hatched && <p className="small muted">Seed <code>{g.seed.slice(0, 16)}…</code> (rolled on-chain at its first stamp)</p>}
         {g.stamps.length > 0 && <p className="small">Stamps: {g.stamps.join(' · ')}</p>}
         {nft && <p className="small">Soulbound NFT <b>#{nft}</b> <a href={web(NFT)} target="_blank" rel="noreferrer">(on gno.land)</a></p>}

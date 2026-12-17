@@ -48,7 +48,7 @@ export default function Start() {
         <dt>Gnome</dt><dd>Your character. It starts as an egg and hatches at your first stamp. Its look is rolled on chain, and it's yours alone.</dd>
         <dt>Stop</dt><dd>A real Gno.land app made by another team: a game, a forecasting hall, time capsules and more.</dd>
         <dt>Stamp</dt><dd>Proof you really used a stop. A small program on the chain reads that app's records before stamping, so stamps can't be faked.</dd>
-        <dt>Level</dt><dd>Goes up with stamps: level 1 at 3 stamps, level 2 at 7, level 3 at 13.</dd>
+        <dt>Level</dt><dd>Goes up with stamps, from level 1 at 3 stamps to level 10 (Legend of the Tavern) at 27. Each stop has an easy first stamp and harder tasks (II, III, IV) that each give one more.</dd>
         <dt>Crawl</dt><dd>A route of several stops. Some crawls pay GNOT to everyone who finishes.</dd>
         <dt>Perk</dt><dd>A reward for gnomes at a minimum level, like GNOT or access to a members-only place.</dd>
         <dt>Adena popup</dt><dd>Every action asks Adena to approve. Check what it says, then press Approve. The small fee goes to the network, not to us.</dd>

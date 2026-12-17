@@ -1,10 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useLoad } from './ui'
 import { gnomeImage } from '../chain/rpc'
-
-// Same rules as gnomeart.LevelFor / LevelName on chain.
-export const LEVEL_NAMES = ['Wanderer', 'Regular', 'Veteran', 'Legend of the Tavern']
-const NEXT_AT = [3, 7, 13] // stamps needed for level 1, 2, 3
+import { LEVEL_AT, LEVEL_NAMES, MAX_LEVEL } from '../chain/config'
 
 const key = (addr: string) => `wh-level-${addr}`
 
@@ -18,7 +15,7 @@ export function useLevelUp(addr: string | undefined, level: number | undefined) 
   const [jump, setJump] = useState<{ from: number; to: number } | null>(null)
   useEffect(() => {
     const demo = new URLSearchParams(location.search).get('levelup')
-    if (demo && /^[1-3]$/.test(demo)) { setJump({ from: +demo - 1, to: +demo }); return }
+    if (demo && /^([1-9]|10)$/.test(demo)) { setJump({ from: +demo - 1, to: +demo }); return }
   }, [])
   useEffect(() => {
     if (!addr || level === undefined) return
@@ -54,8 +51,8 @@ export default function LevelUp({ addr, from, to, stamps, onClose }: {
     }
   }), [])
 
-  const name = LEVEL_NAMES[Math.min(to, 3)]
-  const next = NEXT_AT[to]
+  const name = LEVEL_NAMES[Math.min(to, MAX_LEVEL)]
+  const next = LEVEL_AT[to + 1]
   const share = `My Wanderhat gnome just reached level ${to}: ${name} 🎩`
 
   return (

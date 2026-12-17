@@ -1,4 +1,4 @@
-import { HEARTH, IS_MAINNET, NFT, NS, PERKS, RPC } from './config'
+import { HEARTH, IS_MAINNET, NFT, NS, PERKS, PERKS2, QUESTS, RPC, levelFor } from './config'
 
 const enc = new TextEncoder()
 const hex = (s: string) => Array.from(enc.encode(s), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -69,8 +69,11 @@ export async function getGnome(addr: string): Promise<Gnome | null> {
 const MAINNET_HOW: Record<string, string> = {
   taproom: 'A guessing game: closest to 2/3 of the average wins the pot. On mainnet, entering costs 1 real GNOT, and you play other real players (no house bot). If fewer than 2 players reveal, the round is void and you collect your GNOT back.',
 }
+/** Every stop at the Hearth, quest stops included. */
+export const getAllStops = async (): Promise<Stop[]> => JSON.parse(await qevalString(HEARTH, 'StopsJSON()'))
+/** The app stops (quest tasks like taproom-2 are shown under their stop instead). */
 export const getStops = async (): Promise<Stop[]> => {
-  const list: Stop[] = JSON.parse(await qevalString(HEARTH, 'StopsJSON()'))
+  const list: Stop[] = (await getAllStops()).filter((s) => s.checker !== QUESTS)
   return IS_MAINNET ? list.map((s) => (MAINNET_HOW[s.key] ? { ...s, how: MAINNET_HOW[s.key] } : s)) : list
 }
 /** Realm Stats() counts every stop ever added; show only the ones switched on. */
@@ -101,7 +104,7 @@ export async function gardenPage(page: number) {
 }
 
 /** Same rule as gnomeart.LevelFor on chain: 3, 7 and 13 stamps. */
-export const levelFor = (stamps: number) => (stamps >= 13 ? 3 : stamps >= 7 ? 2 : stamps >= 3 ? 1 : 0)
+export { levelFor }
 export type Ranked = { rank: number; n: number; addr: string; tier: string; stamps: number; level: number }
 /** Every gnome, ranked by stamps (so by level), ties broken by who joined first. The deployer wallet is left out. */
 export async function leaderboard(): Promise<Ranked[]> {
@@ -116,12 +119,27 @@ export async function leaderboard(): Promise<Ranked[]> {
     .map((r, i) => ({ ...r, rank: i + 1, level: levelFor(r.stamps) }))
 }
 
-export type Perk = { id: number; owner: string; title: string; link: string; minLevel: number; perGnome: number; pool: number; claims: number; closed: boolean }
-/** null when the perks realm isn't on this network. */
+export type Perk = { id: number; owner: string; title: string; link: string; minLevel: number; perGnome: number; pool: number; claims: number; closed: boolean; realm: string }
+/** Perks from v2 (levels 1 to 10) then v1 (levels 1 to 3). null when neither realm is on this network. */
 export async function getPerks(): Promise<Perk[] | null> {
-  try { return JSON.parse(await qevalString(PERKS, 'PerksJSON()')) } catch { return null }
+  const read = async (realm: string): Promise<Perk[] | null> => {
+    try { return (JSON.parse(await qevalString(realm, 'PerksJSON()')) as Perk[]).map((p) => ({ ...p, realm })) } catch { return null }
+  }
+  const [v2, v1] = await Promise.all([read(PERKS2), read(PERKS)])
+  if (!v2 && !v1) return null
+  return [...(v2 ?? []), ...(v1 ?? [])]
 }
-export const hasClaimedPerk = (addr: string, id: number) => qevalBool(PERKS, `HasClaimed(${goStr(addr)}, ${id})`)
+export const hasClaimedPerk = (addr: string, p: Perk) => qevalBool(p.realm, `HasClaimed(${goStr(addr)}, ${p.id})`)
+
+export type QuestProgress = Record<string, { have: number; need: number; stamped: boolean }>
+/** Every quest's progress for a wallet in one read; null while the quests realm isn't live. */
+export async function questProgress(addr: string): Promise<QuestProgress | null> {
+  try {
+    const list: { key: string; have: number; need: number; stamped: boolean }[] =
+      JSON.parse(await qevalString(QUESTS, `ProgressJSON(address(${goStr(addr)}))`))
+    return Object.fromEntries(list.map(({ key, ...r }) => [key, r]))
+  } catch { return null }
+}
 
 export async function recentActivity(): Promise<string[]> {
   const md = await qrender(HEARTH, '')

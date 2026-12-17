@@ -41,6 +41,47 @@ export const HEARTH = `gno.land/r/${NS}/wanderhat/v1`
 export const NFT = `gno.land/r/${NS}/wanderhat/nft/v1`
 /** Perks: rewards and access for gnomes at a minimum level (anyone can fund one). */
 export const PERKS = `gno.land/r/${NS}/wanderhat/perks/v1`
+/** Perks v2 knows levels 1 to 10 (v1 only 1 to 3). New perks go here. */
+export const PERKS2 = `gno.land/r/${NS}/wanderhat/perks/v2`
+/** One checker for every harder "quest" task, and the home of levels 1 to 10. */
+export const QUESTS = `gno.land/r/${NS}/wanderhat/quests/v1`
+
+// Same as quests.LevelFor / LevelName on chain. Levels 0 to 2 match the Hearth.
+export const LEVEL_NAMES = ['Wanderer', 'Regular', 'Veteran', 'Pathfinder', 'Lorekeeper',
+  'Hearthguard', 'Tunnelwise', 'Old Hat', 'Elder', 'Grand Elder', 'Legend of the Tavern']
+/** Stamps needed for each level; index = level. */
+export const LEVEL_AT = [0, 3, 7, 13, 15, 17, 19, 21, 23, 25, 27]
+export const MAX_LEVEL = 10
+export const levelFor = (stamps: number) => LEVEL_AT.reduce((l, n, i) => (stamps >= n ? i : l), 0)
+
+export type Quest = { key: string; stop: string; tier: number; name: string; task: string; need: number; unit: string }
+// Same list as the quests realm (QuestsJSON), so the site can show it before the chain answers.
+export const QUESTS_LIST: Quest[] = [
+  ['taproom-2', 'taproom', 2, 'Taproom regular', 'Earn 30 Taproom points: 10 for each round you play, 30 for a win', 30, 'points'],
+  ['taproom-3', 'taproom', 3, 'Taproom veteran', 'Earn 100 Taproom points', 100, 'points'],
+  ['taproom-4', 'taproom', 4, 'Taproom every week', 'Play Taproom two weeks in a row', 2, 'weeks in a row'],
+  ['seerhall-2', 'seerhall', 2, 'Seerhall regular', 'Forecast 3 different Seerhall questions', 3, 'forecasts'],
+  ['seerhall-3', 'seerhall', 3, 'Seerhall settled', 'Have one of your forecasts scored when its question is settled', 1, 'scored'],
+  ['seerhall-4', 'seerhall', 4, 'Seerhall sharp eye', 'Climb above a Seerhall rating of 0 by forecasting well', 1, 'rating'],
+  ['someday-2', 'someday', 2, 'Someday regular', 'Seal 3 time capsules in Someday', 3, 'capsules'],
+  ['someday-3', 'someday', 3, 'Someday delivered', 'Have a capsule you sent opened by its reader', 1, 'opened'],
+  ['someday-4', 'someday', 4, 'Someday reader', 'Open a time capsule someone sent you', 1, 'opened'],
+  ['orgen-2', 'orgen', 2, 'Orgen regular', 'Vote in 3 Orgen rounds', 3, 'votes'],
+  ['orgen-3', 'orgen', 3, 'Orgen veteran', 'Vote in 7 Orgen rounds', 7, 'votes'],
+  ['orgen-4', 'orgen', 4, 'Orgen forger', 'Forge an encounter for the hero in Orgen', 1, 'forged'],
+  ['rumble-2', 'rumble', 2, 'Rumble winner', 'Win a Realm Rumble match with one of your bots', 1, 'wins'],
+  ['rumble-3', 'rumble', 3, 'Rumble regular', 'Play 10 Realm Rumble matches with your bots', 10, 'matches'],
+  ['rumble-4', 'rumble', 4, 'Rumble champion', 'Win 5 Realm Rumble matches', 5, 'wins'],
+  ['undercroft-2', 'undercroft', 2, 'Undercroft explorer', 'Explore 3 rooms of the Undercroft', 3, 'rooms'],
+  ['undercroft-3', 'undercroft', 3, 'Undercroft delver', 'Explore 6 rooms of the Undercroft', 6, 'rooms'],
+  ['undercroft-4', 'undercroft', 4, 'Undercroft packrat', 'Carry 3 different things out of the Undercroft', 3, 'items'],
+  ['coblyn-2', 'coblyn', 2, 'Coblyn miner', 'Mine your first ore in Coblyn and collect it', 1, 'mined'],
+  ['coblyn-3', 'coblyn', 3, 'Coblyn season', 'See your Coblyn mining season through to its end', 1, 'seasons ended'],
+  ['wugnot-2', 'wugnot', 2, 'Wugnot holder', 'Hold 1 whole GNOT as wugnot', 1000000, 'ugnot'],
+].map(([key, stop, tier, name, task, need, unit]) => ({ key, stop, tier, name, task, need, unit }) as Quest)
+export const questsOf = (stop: string) => QUESTS_LIST.filter((q) => q.stop === stop)
+const ROMAN = ['', 'I', 'II', 'III', 'IV']
+export const tierMark = (t: number) => ROMAN[t] ?? String(t)
 
 /** Where "Report a problem" sends people. Set repo once the public GitHub repo exists. */
 export const FEEDBACK = { xHandle: 'Mxrshxll_on_X', repo: 'Bigmanmarsh/wanderhat' }

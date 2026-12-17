@@ -306,3 +306,14 @@ details summary { cursor: pointer; color: var(--accent); margin-top: 8px; }
 .small-spin { width: 16px; height: 16px; flex: 0 0 16px; }
 @media (max-width: 640px) { .toast { bottom: 70px; } }
 code { overflow-wrap: anywhere; word-break: break-word; } pre.code { max-width: 100%; }
+
+/* Harder tasks (II, III, IV) under each stop */
+.quests { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.quests li { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.07); }
+.quests li.ready { border-color: var(--accent); background: rgba(233, 185, 73, 0.08); }
+.quests li.done { opacity: 0.65; }
+.q-tier { flex: 0 0 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 12px; background: rgba(233, 185, 73, 0.15); color: var(--accent); }
+.q-body { flex: 1; min-width: 0; display: grid; gap: 3px; }
+.q-body b { font-size: 14px; }
+.q-bar { height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+.q-bar i { display: block; height: 100%; background: var(--accent); border-radius: 3px; }

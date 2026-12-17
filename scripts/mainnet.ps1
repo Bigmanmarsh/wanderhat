@@ -2,6 +2,7 @@
 #   1. shows the deployer's GNOT balance (stops if there is none)
 #   2. deploys every package in order: art, Hearth, NFT, stop checkers (skips any already on chain)
 #   3. opens the stops whose apps are live on mainnet, and switches off any whose app is missing
+#   4. opens the 21 harder quest tasks, then deploys perks v2 (levels 1 to 10)
 # Safe to run again: finished steps are skipped.
 # Asks for the key password once (never saved or shown).
 # Run:  powershell -ExecutionPolicy Bypass -File C:\hack9\wanderhat\scripts\mainnet.ps1
@@ -37,8 +38,43 @@ $Pkgs = @(
   @("gno\r\stops\ironhearth",  "gno.land/r/$Me/wanderhat/stops/ironhearth/v1",       200000000, 10000000),
   @("gno\r\stops\apprentice",  "gno.land/r/$Me/wanderhat/stops/apprentice/v1",       200000000, 10000000),
   @("gno\r\stops\rumble",      "gno.land/r/$Me/wanderhat/stops/rumble/v1",           200000000, 10000000),
-  @("gno\r\stops\hearthstitch","gno.land/r/$Me/wanderhat/stops/hearthstitch/v1",     200000000, 10000000)
+  @("gno\r\stops\hearthstitch","gno.land/r/$Me/wanderhat/stops/hearthstitch/v1",     200000000, 10000000),
+  @("gno\r\quests",            "gno.land/r/$Me/wanderhat/quests/v1",                 400000000, 40000000)
 )
+# Deployed last: it imports the quests realm, so it waits for GPAS to switch that on first.
+$Perks2  = @("gno\r\perks2", "gno.land/r/$Me/wanderhat/perks/v2", 300000000, 20000000)
+$Quests  = "gno.land/r/$Me/wanderhat/quests/v1"
+# Harder tasks at each stop, all checked by the quests realm: key, name, item (same as the stop's), how (at most 90 characters)
+$QuestStops = @(
+  @("taproom-2",    "Taproom regular",     "tankard",    "Earn 30 Taproom points: 10 for each round you play, 30 for a win"),
+  @("taproom-3",    "Taproom veteran",     "tankard",    "Earn 100 Taproom points"),
+  @("taproom-4",    "Taproom every week",  "tankard",    "Play Taproom two weeks in a row"),
+  @("seerhall-2",   "Seerhall regular",    "spellscroll","Forecast 3 different Seerhall questions"),
+  @("seerhall-3",   "Seerhall settled",    "spellscroll","Have one of your forecasts scored when its question is settled"),
+  @("seerhall-4",   "Seerhall sharp eye",  "spellscroll","Climb above a Seerhall rating of 0 by forecasting well"),
+  @("someday-2",    "Someday regular",     "lantern",    "Seal 3 time capsules in Someday"),
+  @("someday-3",    "Someday delivered",   "lantern",    "Have a capsule you sent opened by its reader"),
+  @("someday-4",    "Someday reader",      "lantern",    "Open a time capsule someone sent you"),
+  @("orgen-2",      "Orgen regular",       "compass",    "Vote in 3 Orgen rounds"),
+  @("orgen-3",      "Orgen veteran",       "compass",    "Vote in 7 Orgen rounds"),
+  @("orgen-4",      "Orgen forger",        "compass",    "Forge an encounter for the hero in Orgen"),
+  @("rumble-2",     "Rumble winner",       "robotbuddy", "Win a Realm Rumble match with one of your bots"),
+  @("rumble-3",     "Rumble regular",      "robotbuddy", "Play 10 Realm Rumble matches with your bots"),
+  @("rumble-4",     "Rumble champion",     "robotbuddy", "Win 5 Realm Rumble matches"),
+  @("undercroft-2", "Undercroft explorer", "cellarkey",  "Explore 3 rooms of the Undercroft"),
+  @("undercroft-3", "Undercroft delver",   "cellarkey",  "Explore 6 rooms of the Undercroft"),
+  @("undercroft-4", "Undercroft packrat",  "cellarkey",  "Carry 3 different things out of the Undercroft"),
+  @("coblyn-2",     "Coblyn miner",        "hammer",     "Mine your first ore in Coblyn and collect it"),
+  @("coblyn-3",     "Coblyn season",       "hammer",     "See your Coblyn mining season through to its end"),
+  @("wugnot-2",     "Wugnot holder",       "silvercoin", "Hold 1 whole GNOT as wugnot")
+)
+# The app each quest stop belongs to (for the stop's "app" field).
+$QuestApp = @{
+  "taproom" = "gno.land/r/g1vxsg6ht4nklaud70yaszcgkhc9ttancr9nlzzq/taproom/v2"; "seerhall" = "gno.land/r/g10y4q0lhfkynwmnsg5vwme0558l38ez94t39epw/seerhall/hall"
+  "someday" = "gno.land/r/g15mhhh6zg05lnarruds46u690mpgjfxad0nlzah/someday";      "orgen" = "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen"
+  "rumble" = "gno.land/r/g13lyxkm24zf875kuczhv4z45smvmp8me7v3cdg3/rumble";         "undercroft" = "gno.land/r/g1qxrget3ve4rcvg89m4cl39r5h6waxr5xy624ee/undercroft"
+  "coblyn" = "gno.land/r/nym-coblyn000/coblyn/miner/v2";                            "wugnot" = "gno.land/r/gnoland/wugnot"
+}
 # Stops the Hearth does not seed itself: key, name, app, checker, item, category, how (how: at most 90 characters)
 $NewStops = @(
   @("undercroft", "Undercroft",   "gno.land/r/g1qxrget3ve4rcvg89m4cl39r5h6waxr5xy624ee/undercroft",      "gno.land/r/$Me/wanderhat/stops/undercroft/v1", "cellarkey",   "adventure", "Climb down the hatch into the Undercroft dungeon"),
@@ -168,6 +204,29 @@ foreach ($p in $Pkgs) {
   Write-Host "sent: $path   (balance now $(Get-Gnot) GNOT)" -ForegroundColor Green
 }
 
+# --- 2a. quest stops (harder tasks) ---
+# The Hearth only stores the checker's path here, so these can be opened before GPAS switches the quests realm on.
+# Each costs about 0.04 GNOT in fees (propose + approve).
+if (Test-OnChain $Quests) {
+  Wait-Enabled $Hearth
+  foreach ($s in $QuestStops) {
+    $key, $name, $item, $how = $s
+    if ((Query "vm/qeval" "$Hearth.StopActive(`"$key`")") -like "(true*") { Write-Host "quest already open: $key" -ForegroundColor DarkGray; continue }
+    $known = (Query "vm/qeval" "$Hearth.StopChecker(`"$key`")") -notlike '*"" string*'
+    if (-not $known) {
+      Write-Host "proposing quest $key ..." -ForegroundColor Cyan
+      $app = $QuestApp[$key.Split("-")[0]]
+      $a = "maketx call -pkgpath $Hearth -func ProposeStop -gas-fee 25000ugnot -gas-wanted 25000000 " +
+        "-args $(Q $key) -args $(Q $name) -args $(Q $app) -args $(Q $Quests) -args $(Q $item) -args $(Q "quest") -args $(Q $how)"
+      if ((Invoke-Gnokey $a) -ne 0) { Stop-Here "FAILED proposing $key. Copy the error above to Claude." }
+      Start-Sleep -Seconds 6
+    }
+    Write-Host "approving quest $key ..." -ForegroundColor Cyan
+    if ((Invoke-Gnokey "maketx call -pkgpath $Hearth -func ApproveStop -gas-fee 15000ugnot -gas-wanted 15000000 -args $(Q $key)") -ne 0) { Stop-Here "FAILED approving $key." }
+    Write-Host "open: $key" -ForegroundColor Green
+  }
+}
+
 # --- 2. stops ---
 # The Hearth and every deployed checker must be switched on before stops can be opened.
 Wait-Enabled $Hearth
@@ -203,6 +262,19 @@ foreach ($s in $NewStops) {
   if ((Invoke-Gnokey "maketx call -pkgpath $Hearth -func ApproveStop -gas-fee 60000ugnot -gas-wanted 60000000 -args $(Q $key)") -ne 0) { Stop-Here "FAILED approving $key." }
   Write-Host "open: $key" -ForegroundColor Green
 }
+
+# --- 3. perks v2 (levels 1 to 10): imports the quests realm, so it goes after GPAS has switched that on ---
+$dir, $path, $gas, $dep = $Perks2
+if (-not (Test-OnChain $path) -or ((Get-Gpas $path) -match '(?i)refused|rejected|failed')) {
+  Wait-Enabled $Quests
+  $dst = Join-Path $Stage ($dir -replace '\\', '_')
+  if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
+  New-Item -ItemType Directory -Force $dst | Out-Null
+  Get-ChildItem (Join-Path $Repo $dir) -File | Where-Object { $_.Name -notlike "*_test.gno" } | Copy-Item -Destination $dst
+  Write-Host "deploying $path ..." -ForegroundColor Cyan
+  if ((Invoke-Gnokey "maketx addpkg -pkgdir `"$dst`" -pkgpath $path -gas-fee $([int64]($gas / 1000))ugnot -gas-wanted $gas -max-deposit ${dep}ugnot") -ne 0) { Stop-Here "FAILED on $path. Copy the error above to Claude." }
+  Write-Host "sent: $path (GPAS switches it on in about an hour; nothing else waits for it)" -ForegroundColor Green
+} else { Write-Host "already on chain: $path" -ForegroundColor DarkGray }
 
 $script:pw = $null
 $end = Get-Gnot

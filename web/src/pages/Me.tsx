@@ -3,12 +3,12 @@ import { Link } from 'react-router-dom'
 import { useWallet } from '../wallet'
 import { call, callMany, type Step } from '../chain/adena'
 import { starterGnot } from '../chain/house'
-import { getCrawls, getGnome, nftOf, getStops, isReady, qeval, stitchColor, type Stop } from '../chain/rpc'
-import { APP, EFFORT, EFFORT_LABEL, GUIDES, HEARTH, IS_MAINNET, NFT, STEPS, effortRank, shotOf, web } from '../chain/config'
+import { getAllStops, getCrawls, getGnome, nftOf, getStops, isReady, qeval, questProgress, stitchColor, type QuestProgress, type Stop } from '../chain/rpc'
+import { APP, EFFORT, EFFORT_LABEL, GUIDES, HEARTH, IS_MAINNET, LEVEL_AT, LEVEL_NAMES, MAX_LEVEL, NFT, QUESTS, STEPS, effortRank, levelFor, questsOf, shotOf, tierMark, web, type Quest } from '../chain/config'
 import { OrgenPanel, SeerhallPanel } from '../components/QuickStops'
 import TaproomPanel from '../components/Taproom'
 import { GnomeImg, Note, Spinner, Tier, gnotText, useLoad, Toast } from '../components/ui'
-import LevelUp, { LEVEL_NAMES, useLevelUp } from '../components/LevelUp'
+import LevelUp, { useLevelUp } from '../components/LevelUp'
 
 const STITCH = 'gno.land/r/g1ehtav8lrn8aw8fg2dcwr93ey4ulawvd5akf4mk/hearthstitch'
 
@@ -38,7 +38,12 @@ function MeFor() {
   const [busy, setBusy] = useState('')
   const [crawls] = useLoad(getCrawls)
   const [nft] = useLoad(() => (w.addr ? nftOf(w.addr) : Promise.resolve(null)), [w.addr, bump])
-  const [jump, closeJump] = useLevelUp(w.addr ?? undefined, g ? g.level : undefined)
+  // Harder tasks at each stop: progress for this wallet, and which quest stops the Hearth has switched on.
+  const [qp] = useLoad(() => (w.addr ? questProgress(w.addr) : Promise.resolve(null)), [w.addr, bump, readyTick])
+  const [qOn] = useLoad(async () => new Set((await getAllStops()).filter((s) => s.checker === QUESTS && s.active).map((s) => s.key)), [bump])
+  // Levels 1 to 10 come from the stamp count (the Hearth's own level stops at 3).
+  const level = g ? levelFor(g.stamps.length) : undefined
+  const [jump, closeJump] = useLevelUp(w.addr ?? undefined, level)
 
   if (!w.addr) {
     return (
@@ -146,6 +151,10 @@ function MeFor() {
   const vote = (s: Stop, round: number, choice: number) => run('vote', () => doAndStamp(s, { pkg: APP.orgen, func: 'Vote', args: [String(round), String(choice)] }, 60_000_000),
     `Your vote is in for round ${round}, and you got stamped at ${s.name}!`)
 
+  const questVisit = (q: Quest) => run('q-' + q.key, () => call(addr, QUESTS, 'Visit', [q.key], {
+    gas: 80_000_000, landed: stamped(q.key),
+  }), `Stamped: ${q.name}!`)
+
   const mintNft = () => run('nft', () => call(addr, NFT, 'Mint', [], {
     gas: 80_000_000, landed: async () => !!(await nftOf(addr)),
   }), 'Your gnome is now a soulbound NFT. Its picture keeps updating as it earns stamps.')
@@ -192,7 +201,7 @@ function MeFor() {
           </div>
           <div>
             <h1>{g.hatched ? <>{g.founder && 'Founder '}<Tier t={g.tier} /> gnome</> : 'An egg, waiting to hatch'}</h1>
-            <p className="muted">Level {g.level} ({LEVEL_NAMES[Math.min(g.level, 3)]}) · {g.stamps.length} {g.stamps.length === 1 ? "stamp" : "stamps"} · {g.items.length} {g.items.length === 1 ? "item" : "items"}</p>
+            <p className="muted">Level {level} of {MAX_LEVEL} ({LEVEL_NAMES[level ?? 0]}) · {g.stamps.length} {g.stamps.length === 1 ? "stamp" : "stamps"} · {g.items.length} {g.items.length === 1 ? "item" : "items"}</p>
             <h2>Stops</h2>
             {(() => {
               const pc = paidCrawl()
@@ -228,6 +237,7 @@ function MeFor() {
                             <ol>{STEPS[s.key].map((t, i) => <li key={i}>{t}</li>)}<li><b>Come back to this page and press Visit.</b>{guide?.askName ? ' Type your bot\'s name when asked.' : ''} The chain checks the app\'s records and stamps your gnome.</li></ol>
                           </details>
                         )}
+                        {qp && <QuestRows quests={questsOf(s.key)} qp={qp} on={qOn} stamps={g.stamps} busy={busy} onVisit={questVisit} />}
                         </div>
                       </div>
                       {!done && (
@@ -264,8 +274,8 @@ function MeFor() {
                 })}
               </div>
             )}
-            {g.hatched && <WhatsNext stamps={g.stamps.length} level={g.level} claimable={g.claimable}
-              stopsLeft={stops ? stops.filter((s) => s.active && !g.stamps.includes(s.key)).length : 0}
+            {g.hatched && <WhatsNext stamps={g.stamps.length} level={level ?? 0} claimable={g.claimable}
+              stopsLeft={(stops ? stops.filter((s) => s.active && !g.stamps.includes(s.key)).length : 0) + (qOn ? [...qOn].filter((k) => !g.stamps.includes(k)).length : 0)}
               crawls={crawls?.filter((c) => !c.private && !c.hidden && !g.crawls.includes(c.id)) ?? []}
               onCollect={() => run('claim', () => call(addr, HEARTH, 'ClaimReward', [], { gas: 30_000_000 }), 'Collected. The GNOT is in your wallet.')}
               busy={!!busy} />}
@@ -276,7 +286,37 @@ function MeFor() {
   )
 }
 
-const LEVEL_AT = [0, 3, 7, 13]
+/** The harder tasks at one stop, each its own stamp: progress, then a button once it's done. */
+function QuestRows({ quests, qp, on, stamps, busy, onVisit }: {
+  quests: Quest[]; qp: QuestProgress; on: Set<string> | undefined; stamps: string[]; busy: string; onVisit: (q: Quest) => void
+}) {
+  if (!quests.length) return null
+  const unitText = (q: Quest, n: number) => (q.unit === 'ugnot' ? `${gnotText(n)} GNOT` : `${n} ${q.unit}`)
+  return (
+    <ul className="quests">
+      {quests.map((q) => {
+        const p = qp[q.key], have = Math.max(0, p?.have ?? 0), done = stamps.includes(q.key) || p?.stamped
+        const ready = !done && have >= q.need
+        const pct = Math.min(100, Math.round((have / q.need) * 100))
+        return (
+          <li key={q.key} className={done ? 'done' : ready ? 'ready' : ''}>
+            <span className="q-tier">{tierMark(q.tier)}</span>
+            <div className="q-body">
+              <b>{q.name}</b> <span className="muted small">{q.task}</span>
+              {!done && <div className="q-bar" aria-label={`${have} of ${q.need}`}><i style={{ width: `${Math.max(3, pct)}%` }} /></div>}
+              {!done && <span className="muted small">{q.unit === 'ugnot' ? `${gnotText(Math.min(have, q.need))} of ${gnotText(q.need)} GNOT` : `${Math.min(have, q.need)} of ${unitText(q, q.need)}`}</span>}
+            </div>
+            {done ? <span className="check">✓</span>
+              : ready ? (on?.has(q.key)
+                ? <button className="btn small" disabled={!!busy} onClick={() => onVisit(q)}>{busy === 'q-' + q.key ? 'Checking…' : 'Get stamped'}</button>
+                : <span className="muted small">Done ✓ stamp opens soon</span>)
+              : null}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
 
 /** After the first stamps: always something to do next. */
 function WhatsNext({ stamps, level, claimable, stopsLeft, crawls, onCollect, busy }: {
@@ -295,7 +335,7 @@ function WhatsNext({ stamps, level, claimable, stopsLeft, crawls, onCollect, bus
         <div className="next-item"><div style={{ flex: 1 }}>
           <p><b>{next ? `Level ${level + 1}: ${LEVEL_NAMES[level + 1]}` : 'Top level reached'}</b></p>
           <div className="lvl-bar"><i style={{ width: `${Math.max(4, Math.min(100, pct))}%` }} /></div>
-          <p className="muted small">{next ? `${stamps} of ${next} stamps. ${stopsLeft > 0 ? `Stamp the ${stopsLeft} stop${stopsLeft === 1 ? '' : 's'} above.` : 'You have every stop so far. New stops arrive as more Gno apps join.'}` : 'Your gnome is a Legend of the Tavern.'}</p>
+          <p className="muted small">{next ? `${stamps} of ${next} stamps. ${stopsLeft > 0 ? `${stopsLeft} stamp${stopsLeft === 1 ? '' : 's'} are waiting above: the stops, and the harder tasks (II, III, IV) under each one.` : 'You have every stamp so far. New stops arrive as more Gno apps join.'}` : 'Your gnome is a Legend of the Tavern.'}</p>
         </div></div>
         {claimable > 0 && (
           <div className="next-item"><p><b>You earned {gnotText(claimable)} GNOT</b> from crawls.</p>

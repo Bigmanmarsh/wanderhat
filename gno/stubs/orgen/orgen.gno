@@ -24,3 +24,7 @@ func GetHand(addr address) (HandView, bool) {
 func SetHand(cur realm, addr address, votes, forged int) {
 	hands[addr.String()] = HandView{Addr: addr, Votes: votes, Forged: forged}
 }
+
+func SetHandVotes(cur realm, addr address, votes, forged int) {
+	hands[addr.String()] = HandView{Addr: addr, Votes: votes, Forged: forged}
+}
