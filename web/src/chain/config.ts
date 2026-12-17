@@ -78,6 +78,10 @@ export const QUESTS_LIST: Quest[] = [
   ['coblyn-2', 'coblyn', 2, 'Coblyn miner', 'Mine your first ore in Coblyn and collect it', 1, 'mined'],
   ['coblyn-3', 'coblyn', 3, 'Coblyn season', 'See your Coblyn mining season through to its end', 1, 'seasons ended'],
   ['wugnot-2', 'wugnot', 2, 'Wugnot holder', 'Hold 1 whole GNOT as wugnot', 1000000, 'ugnot'],
+  // Checked by the tic-tac-toe stop's own checker (TTT), not the quests realm.
+  ['tictactoe-2', 'tictactoe', 2, 'Tic-tac-toe regular', 'Finish 3 games against the AI', 3, 'games'],
+  ['tictactoe-3', 'tictactoe', 3, 'Tic-tac-toe stalemate', 'Hold the AI to a draw (or beat it)', 1, 'draws or wins'],
+  ['tictactoe-4', 'tictactoe', 4, 'Tic-tac-toe champion', 'Beat the on-chain AI', 1, 'wins'],
 ].map(([key, stop, tier, name, task, need, unit]) => ({ key, stop, tier, name, task, need, unit }) as Quest)
 export const questsOf = (stop: string) => QUESTS_LIST.filter((q) => q.stop === stop)
 const ROMAN = ['', 'I', 'II', 'III', 'IV']
@@ -91,7 +95,7 @@ export const web = (pkg: string) => GNOWEB + pkg.replace(/^gno\.land/, '')
 /** What a player does at each stop before asking the checker to stamp. */
 export type StopGuide = {
   label: string // the button that does the app action, if we can do it here
-  action?: 'stitch' | 'name' | 'taproom' | 'wrap' | 'enter' | 'join' | 'forecast' | 'vote'
+  action?: 'stitch' | 'name' | 'taproom' | 'wrap' | 'enter' | 'join' | 'forecast' | 'vote' | 'ttt'
   url?: string // where to go when we cannot do it here
   askName?: string // the checker's Visit needs a name from the player (asked when they press Visit)
   hint: string
@@ -100,16 +104,16 @@ export type StopGuide = {
 export type Effort = 'easy' | 'medium' | 'harder'
 /** How hard each stop is for a newcomer: easy = one click here, medium = use another site, harder = needs other players or setup. */
 export const EFFORT: Record<string, Effort> = {
-  usernames: 'easy', wugnot: 'easy', hearthstitch: 'easy', undercroft: 'easy', seerhall: 'easy', coblyn: 'easy', orgen: 'easy',
+  usernames: 'easy', wugnot: 'easy', tictactoe: 'easy', hearthstitch: 'easy', undercroft: 'easy', seerhall: 'easy', coblyn: 'easy', orgen: 'easy',
   someday: 'medium', lode: 'medium', ironhearth: 'medium', apprentice: 'medium',
   taproom: 'harder', rumble: 'harder', tengen: 'harder', brinewar: 'harder', liarsdice: 'harder',
 }
 /** A real screenshot of each stop's app (web/public/stops/<key>.webp). */
-export const SHOTS = new Set(['usernames', 'taproom', 'undercroft', 'wugnot', 'seerhall', 'orgen', 'hearthstitch', 'someday', 'coblyn', 'rumble', 'lode', 'ironhearth', 'apprentice'])
+export const SHOTS = new Set(['usernames', 'taproom', 'undercroft', 'wugnot', 'seerhall', 'orgen', 'hearthstitch', 'someday', 'coblyn', 'rumble', 'lode', 'ironhearth', 'apprentice', 'tictactoe'])
 export const shotOf = (key: string) => (SHOTS.has(key) ? `/stops/${key}.webp` : null)
 export const EFFORT_LABEL: Record<Effort, string> = { easy: 'Easy · one click here', medium: 'Medium · uses another site', harder: 'Harder · needs a friend or setup' }
-/** Usernames, Wrapped GNOT and Someday lead the list; the rest go easiest first. */
-const PINNED = ['usernames', 'wugnot', 'someday']
+/** Usernames, Wrapped GNOT, Someday and tic-tac-toe lead the list; the rest go easiest first. */
+const PINNED = ['usernames', 'wugnot', 'someday', 'tictactoe']
 export const effortRank = (key: string) => (PINNED.includes(key) ? PINNED.indexOf(key) : 10 + { easy: 0, medium: 1, harder: 2 }[EFFORT[key] ?? 'medium'])
 
 /** Step by step for stops on other sites. The last step is always: come back and press Visit. */
@@ -128,7 +132,10 @@ export const APP = {
   seerhall: 'gno.land/r/g10y4q0lhfkynwmnsg5vwme0558l38ez94t39epw/seerhall/hall',
   coblyn: 'gno.land/r/nym-coblyn000/coblyn/miner/v2',
   orgen: 'gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen',
+  tictactoe: 'gno.land/r/g1sxp3p0hkwr6kx8tl59qfx4chk0gs0vgqr79m4j/xorealm/v1/apps/tictactoe',
 }
+/** Our checker for tic-tac-toe: counts finished games and stamps all four tictactoe stamps. */
+export const TTT = `gno.land/r/${NS}/wanderhat/stops/tictactoe/v1`
 
 /** These one-click actions call the mainnet apps; on testnet the stop opens the app instead. */
 const onMain = <T,>(a: T): T | undefined => (IS_MAINNET ? a : undefined)
@@ -144,6 +151,7 @@ export const GUIDES: Record<string, StopGuide> = {
   seerhall: { label: 'Forecast & get stamped', action: onMain('forecast'), url: web(APP.seerhall), hint: 'A forecasting hall. Pick an open question, say how likely it is (1 to 99%), and you are stamped in the same click.' },
   someday: { label: 'Open Someday', url: 'https://conradotobe.github.io/someday-/', hint: 'Seal a time capsule: a letter (and an optional gift) that unlocks later, for a friend or for future you. Then come back and press Visit.' },
   coblyn: { label: 'Join the season & get stamped', action: onMain('join'), url: 'https://coblyn.xyz/', hint: 'A GPU mining game. One click joins the current mining season (free apart from the fee) and stamps your gnome. Then mine on coblyn.xyz if you like.' },
+  tictactoe: { label: 'Play', action: 'ttt', url: web(APP.tictactoe), hint: 'Tic-tac-toe against an AI that runs on chain: a small neural net picks every move, with a receipt anyone can replay. Play right here, one popup per move. Finish a game to get stamped.' },
   orgen: { label: 'Vote & get stamped', action: onMain('vote'), url: web(APP.orgen), hint: 'One hero, played by everyone. Pick what the hero does next in this round, and you are stamped in the same click.' },
   lode: { label: 'Open Lantern & Lode', url: 'https://lantern-lode.vercel.app', hint: 'A daily cave puzzle. Guide your gnome out of today\'s cave before the lantern runs out of oil, then come back and press Visit.' },
   ironhearth: { label: 'Open Ironhearth Raid', url: 'https://game.woundcare.fun', hint: 'A tavern raid. Pick a class and enlist (free), then come back and press Visit.' },

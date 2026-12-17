@@ -39,7 +39,8 @@ $Pkgs = @(
   @("gno\r\stops\apprentice",  "gno.land/r/$Me/wanderhat/stops/apprentice/v1",       200000000, 10000000),
   @("gno\r\stops\rumble",      "gno.land/r/$Me/wanderhat/stops/rumble/v1",           200000000, 10000000),
   @("gno\r\stops\hearthstitch","gno.land/r/$Me/wanderhat/stops/hearthstitch/v1",     200000000, 10000000),
-  @("gno\r\quests",            "gno.land/r/$Me/wanderhat/quests/v1",                 400000000, 40000000)
+  @("gno\r\quests",            "gno.land/r/$Me/wanderhat/quests/v1",                 400000000, 40000000),
+  @("gno\r\stops\tictactoe",   "gno.land/r/$Me/wanderhat/stops/tictactoe/v1",        200000000, 20000000)
 )
 # Deployed last: it imports the quests realm, so it waits for GPAS to switch that on first.
 $Perks2  = @("gno\r\perks2", "gno.land/r/$Me/wanderhat/perks/v2", 300000000, 20000000)
@@ -66,14 +67,20 @@ $QuestStops = @(
   @("undercroft-4", "Undercroft packrat",  "cellarkey",  "Carry 3 different things out of the Undercroft"),
   @("coblyn-2",     "Coblyn miner",        "hammer",     "Mine your first ore in Coblyn and collect it"),
   @("coblyn-3",     "Coblyn season",       "hammer",     "See your Coblyn mining season through to its end"),
-  @("wugnot-2",     "Wugnot holder",       "silvercoin", "Hold 1 whole GNOT as wugnot")
+  @("wugnot-2",     "Wugnot holder",       "silvercoin", "Hold 1 whole GNOT as wugnot"),
+  # These three are checked by the tic-tac-toe stop's own checker, not the quests realm.
+  @("tictactoe-2",  "Tic-tac-toe regular", "tilecharm",  "Finish 3 games against the on-chain AI"),
+  @("tictactoe-3",  "Tic-tac-toe stalemate","tilecharm", "Hold the on-chain AI to a draw (or beat it)"),
+  @("tictactoe-4",  "Tic-tac-toe champion","tilecharm",  "Beat the on-chain AI")
 )
+$CheckerOf = @{ "tictactoe" = "gno.land/r/$Me/wanderhat/stops/tictactoe/v1" }
 # The app each quest stop belongs to (for the stop's "app" field).
 $QuestApp = @{
   "taproom" = "gno.land/r/g1vxsg6ht4nklaud70yaszcgkhc9ttancr9nlzzq/taproom/v2"; "seerhall" = "gno.land/r/g10y4q0lhfkynwmnsg5vwme0558l38ez94t39epw/seerhall/hall"
   "someday" = "gno.land/r/g15mhhh6zg05lnarruds46u690mpgjfxad0nlzah/someday";      "orgen" = "gno.land/r/g1xs8g4c2fv0k5ypkhukx6k5fqs82akgp7v7pacv/orgen"
   "rumble" = "gno.land/r/g13lyxkm24zf875kuczhv4z45smvmp8me7v3cdg3/rumble";         "undercroft" = "gno.land/r/g1qxrget3ve4rcvg89m4cl39r5h6waxr5xy624ee/undercroft"
   "coblyn" = "gno.land/r/nym-coblyn000/coblyn/miner/v2";                            "wugnot" = "gno.land/r/gnoland/wugnot"
+  "tictactoe" = "gno.land/r/g1sxp3p0hkwr6kx8tl59qfx4chk0gs0vgqr79m4j/xorealm/v1/apps/tictactoe"
 }
 # Stops the Hearth does not seed itself: key, name, app, checker, item, category, how (how: at most 90 characters)
 $NewStops = @(
@@ -86,7 +93,8 @@ $NewStops = @(
   @("lode",       "Lantern & Lode","gno.land/r/g1uepjxe025jhquq7laee2qvnrp2kv2mp7uwc6ml/lode",          "gno.land/r/$Me/wanderhat/stops/lode/v1",       "lantern",     "puzzles",     "Guide your gnome out of the daily Lantern & Lode cave"),
   @("ironhearth", "Ironhearth Raid","gno.land/r/g1ukmz5gwej35m3cc0xmek7y477gz8u8kwu93ezd/ironhearth_v5", "gno.land/r/$Me/wanderhat/stops/ironhearth/v1", "torch",       "games",       "Pick a class and enlist in the Ironhearth tavern raid"),
   @("apprentice", "Apprentice",   "gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0", "gno.land/r/$Me/wanderhat/stops/apprentice/v1", "spellscroll", "learning",    "Pass one lesson of Apprentice, the Gno course where the chain grades your homework"),
-  @("rumble",     "Realm Rumble", "gno.land/r/g13lyxkm24zf875kuczhv4z45smvmp8me7v3cdg3/rumble",          "gno.land/r/$Me/wanderhat/stops/rumble/v1",     "robotbuddy",  "games",       "Build a no-code bot in Realm Rumble and play one match with it")
+  @("rumble",     "Realm Rumble", "gno.land/r/g13lyxkm24zf875kuczhv4z45smvmp8me7v3cdg3/rumble",          "gno.land/r/$Me/wanderhat/stops/rumble/v1",     "robotbuddy",  "games",       "Build a no-code bot in Realm Rumble and play one match with it"),
+  @("tictactoe",  "Tic-tac-toe vs AI", "gno.land/r/g1sxp3p0hkwr6kx8tl59qfx4chk0gs0vgqr79m4j/xorealm/v1/apps/tictactoe", "gno.land/r/$Me/wanderhat/stops/tictactoe/v1", "tilecharm", "games", "Finish a game of tic-tac-toe against an AI that runs on chain")
 )
 # The app each checker imports: if it is not on mainnet the checker cannot deploy, so it is skipped.
 $AppOf = @{
@@ -101,6 +109,7 @@ $AppOf = @{
   "apprentice"   = "gno.land/r/g1m7yapmpyz7qe6yvwpxjks4nfuhu7fx52s82787/apprentice/v0"
   "rumble"       = "gno.land/r/g13lyxkm24zf875kuczhv4z45smvmp8me7v3cdg3/rumble"
   "hearthstitch" = "gno.land/r/g1ehtav8lrn8aw8fg2dcwr93ey4ulawvd5akf4mk/hearthstitch"
+  "tictactoe"    = "gno.land/r/g1sxp3p0hkwr6kx8tl59qfx4chk0gs0vgqr79m4j/xorealm/v1/apps/tictactoe"
 }
 
 function Query($path, $data) {
@@ -211,13 +220,16 @@ if (Test-OnChain $Quests) {
   Wait-Enabled $Hearth
   foreach ($s in $QuestStops) {
     $key, $name, $item, $how = $s
+    $stopOf = $key.Split("-")[0]
+    $chk = if ($CheckerOf.ContainsKey($stopOf)) { $CheckerOf[$stopOf] } else { $Quests }
+    if (-not (Test-OnChain $chk)) { Write-Host "not opening $key : its checker is not deployed" -ForegroundColor Yellow; continue }
     if ((Query "vm/qeval" "$Hearth.StopActive(`"$key`")") -like "(true*") { Write-Host "quest already open: $key" -ForegroundColor DarkGray; continue }
     $known = (Query "vm/qeval" "$Hearth.StopChecker(`"$key`")") -notlike '*"" string*'
     if (-not $known) {
       Write-Host "proposing quest $key ..." -ForegroundColor Cyan
       $app = $QuestApp[$key.Split("-")[0]]
       $a = "maketx call -pkgpath $Hearth -func ProposeStop -gas-fee 25000ugnot -gas-wanted 25000000 " +
-        "-args $(Q $key) -args $(Q $name) -args $(Q $app) -args $(Q $Quests) -args $(Q $item) -args $(Q "quest") -args $(Q $how)"
+        "-args $(Q $key) -args $(Q $name) -args $(Q $app) -args $(Q $chk) -args $(Q $item) -args $(Q "quest") -args $(Q $how)"
       if ((Invoke-Gnokey $a) -ne 0) { Stop-Here "FAILED proposing $key. Copy the error above to Claude." }
       Start-Sleep -Seconds 6
     }

@@ -15,7 +15,7 @@ async function openQuestions(): Promise<Q[]> {
 }
 
 /** Seerhall: pick an open question and a chance, then forecast + stamp in one popup. */
-export function SeerhallPanel({ busy, onGo, fallback }: { busy: boolean; onGo: (id: number, prob: number) => void; fallback: string }) {
+export function SeerhallPanel({ busy, onGo, fallback, again }: { busy: boolean; onGo: (id: number, prob: number) => void; fallback: string; again?: boolean }) {
   const [qs, err] = useLoad(openQuestions, [])
   const [pick, setPick] = useState<number | null>(null)
   const [prob, setProb] = useState(50)
@@ -34,7 +34,7 @@ export function SeerhallPanel({ busy, onGo, fallback }: { busy: boolean; onGo: (
         <input type="range" min={1} max={99} value={prob} onChange={(e) => setProb(Number(e.target.value))} />
       </label>
       {q.n > 0 && <span className="muted small">The crowd says {q.crowd}% ({q.n} {q.n === 1 ? 'forecast' : 'forecasts'}).</span>}
-      <button className="btn small" disabled={busy} onClick={() => onGo(q.id, prob)}>{busy ? 'Waiting…' : `Forecast ${prob}% & get stamped`}</button>
+      <button className="btn small" disabled={busy} onClick={() => onGo(q.id, prob)}>{busy ? 'Waiting…' : again ? `Forecast ${prob}%` : `Forecast ${prob}% & get stamped`}</button>
     </div>
   )
 }
@@ -53,7 +53,7 @@ export function parseRound(text: string): Round {
 }
 
 /** Orgen: show this round's encounter and choices; vote + stamp in one popup. */
-export function OrgenPanel({ busy, onGo, fallback, load }: { busy: boolean; onGo: (round: number, choice: number) => void; fallback: string; load: () => Promise<string> }) {
+export function OrgenPanel({ busy, onGo, fallback, load, again }: { busy: boolean; onGo: (round: number, choice: number) => void; fallback: string; load: () => Promise<string>; again?: boolean }) {
   const [r, err] = useLoad(async () => parseRound(await load()), [])
   if (err) return <a className="btn ghost small" href={fallback} target="_blank" rel="noreferrer">Open Orgen</a>
   if (!r) return <span className="muted small">Loading this round…</span>
@@ -66,7 +66,7 @@ export function OrgenPanel({ busy, onGo, fallback, load }: { busy: boolean; onGo
           <button key={c.i} className="btn small" disabled={busy} onClick={() => onGo(r.number, c.i)} title={c.kind}>{c.label}</button>
         ))}
       </div>
-      <span className="muted small">Each choice is a vote and a stamp in one click.</span>
+      <span className="muted small">{again ? "One vote per round. A new round opens after this one ends." : "Each choice is a vote and a stamp in one click."}</span>
     </div>
   )
 }

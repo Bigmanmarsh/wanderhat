@@ -3,10 +3,11 @@ import { Link } from 'react-router-dom'
 import { useWallet } from '../wallet'
 import { call, callMany, type Step } from '../chain/adena'
 import { starterGnot } from '../chain/house'
-import { getAllStops, getCrawls, getGnome, nftOf, getStops, isReady, qeval, questProgress, stitchColor, type QuestProgress, type Stop } from '../chain/rpc'
-import { APP, EFFORT, EFFORT_LABEL, GUIDES, HEARTH, IS_MAINNET, LEVEL_AT, LEVEL_NAMES, MAX_LEVEL, NFT, QUESTS, STEPS, effortRank, levelFor, questsOf, shotOf, tierMark, web, type Quest } from '../chain/config'
+import { getAllStops, getCrawls, getGnome, nftOf, getStops, isReady, qeval, questProgress, stitchColor, tttStats, type QuestProgress, type Stop } from '../chain/rpc'
+import { APP, EFFORT, EFFORT_LABEL, GUIDES, HEARTH, IS_MAINNET, LEVEL_AT, LEVEL_NAMES, MAX_LEVEL, NFT, QUESTS, STEPS, TTT, effortRank, levelFor, questsOf, shotOf, tierMark, web, type Quest } from '../chain/config'
 import { OrgenPanel, SeerhallPanel } from '../components/QuickStops'
 import TaproomPanel from '../components/Taproom'
+import TicTacToe from '../components/TicTacToe'
 import { GnomeImg, Note, Spinner, Tier, gnotText, useLoad, Toast } from '../components/ui'
 import LevelUp, { useLevelUp } from '../components/LevelUp'
 
@@ -31,7 +32,7 @@ function MeFor() {
   useEffect(() => { const t = setInterval(() => setReadyTick((x) => x + 1), 12000); return () => clearInterval(t) }, [])
   const [ready] = useLoad(async () => {
     if (!w.addr || !stops) return {} as Record<string, boolean>
-    const pairs = await Promise.all(stops.map(async (s) => [s.key, GUIDES[s.key]?.askName ? false : await isReady(s.checker, w.addr!).catch(() => false)] as const))
+    const pairs = await Promise.all(stops.map(async (s) => [s.key, GUIDES[s.key]?.askName || GUIDES[s.key]?.action === 'ttt' ? false : await isReady(s.checker, w.addr!).catch(() => false)] as const))
     return Object.fromEntries(pairs)
   }, [w.addr, stops, bump, readyTick])
   const [msg, setMsg] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)
@@ -39,8 +40,20 @@ function MeFor() {
   const [crawls] = useLoad(getCrawls)
   const [nft] = useLoad(() => (w.addr ? nftOf(w.addr) : Promise.resolve(null)), [w.addr, bump])
   // Harder tasks at each stop: progress for this wallet, and which quest stops the Hearth has switched on.
-  const [qp] = useLoad(() => (w.addr ? questProgress(w.addr) : Promise.resolve(null)), [w.addr, bump, readyTick])
-  const [qOn] = useLoad(async () => new Set((await getAllStops()).filter((s) => s.checker === QUESTS && s.active).map((s) => s.key)), [bump])
+  const [qp] = useLoad(async () => {
+    if (!w.addr) return null
+    const [q, t] = await Promise.all([questProgress(w.addr), tttStats(w.addr)])
+    if (!q && !t) return null
+    const out: QuestProgress = { ...(q ?? {}) }
+    // Tic-tac-toe's harder stamps are counted by its own checker.
+    if (t) {
+      out['tictactoe-2'] = { have: t.played, need: 3, stamped: false }
+      out['tictactoe-3'] = { have: t.draws + t.wins, need: 1, stamped: false }
+      out['tictactoe-4'] = { have: t.wins, need: 1, stamped: false }
+    }
+    return out
+  }, [w.addr, bump, readyTick])
+  const [qOn] = useLoad(async () => new Set((await getAllStops()).filter((s) => (s.checker === QUESTS || s.checker === TTT) && s.active).map((s) => s.key)), [bump])
   // Levels 1 to 10 come from the stamp count (the Hearth's own level stops at 3).
   const level = g ? levelFor(g.stamps.length) : undefined
   const [jump, closeJump] = useLevelUp(w.addr ?? undefined, level)
@@ -151,9 +164,20 @@ function MeFor() {
   const vote = (s: Stop, round: number, choice: number) => run('vote', () => doAndStamp(s, { pkg: APP.orgen, func: 'Vote', args: [String(round), String(choice)] }, 60_000_000),
     `Your vote is in for round ${round}, and you got stamped at ${s.name}!`)
 
-  const questVisit = (q: Quest) => run('q-' + q.key, () => call(addr, QUESTS, 'Visit', [q.key], {
-    gas: 80_000_000, landed: stamped(q.key),
-  }), `Stamped: ${q.name}!`)
+  const questVisit = (q: Quest) => run('q-' + q.key, async () => {
+    if (q.stop === 'tictactoe') {
+      // The tic-tac-toe checker stamps from a finished game: re-count the last one.
+      const g = localStorage.getItem(`wh-ttt-${addr}`)
+      if (!g) throw new Error('Play a game on the tic-tac-toe card first.')
+      return call(addr, TTT, 'Record', [g], { gas: 70_000_000, landed: stamped(q.key) })
+    }
+    return call(addr, QUESTS, 'Visit', [q.key], { gas: 80_000_000, landed: stamped(q.key) })
+  }, `Stamped: ${q.name}!`)
+  // Play again after the stamp: these apps can be used over and over, and it counts toward the harder stamps.
+  const forecastAgain = (id: number, prob: number) => run('forecast', () => call(addr, APP.seerhall, 'Forecast', [String(id), String(prob)], { gas: 40_000_000 }),
+    `You forecast ${prob}% on question #${id}.`)
+  const voteAgain = (round: number, choice: number) => run('vote', () => call(addr, APP.orgen, 'Vote', [String(round), String(choice)], { gas: 60_000_000 }),
+    `Your vote is in for round ${round}.`)
 
   const mintNft = () => run('nft', () => call(addr, NFT, 'Mint', [], {
     gas: 80_000_000, landed: async () => !!(await nftOf(addr)),
@@ -225,7 +249,7 @@ function MeFor() {
                   const done = g.stamps.includes(s.key)
                   const guide = GUIDES[s.key]
                   return (
-                    <div key={s.key} className={`stop ${done ? 'done' : ''} ${!done && ['taproom', 'forecast', 'vote'].includes(guide?.action ?? '') ? 'wide' : ''}`}>
+                    <div key={s.key} className={`stop ${done ? 'done' : ''} ${(!done && ['taproom', 'forecast', 'vote'].includes(guide?.action ?? '')) || guide?.action === 'ttt' ? 'wide' : ''}`}>
                       <div className="stop-main">
                         {shotOf(s.key) && <img className="stop-thumb" src={shotOf(s.key)!} alt="" loading="lazy" width={128} height={72} />}
                         <div>
@@ -247,6 +271,8 @@ function MeFor() {
                             ? <button className="btn small" onClick={() => stitch(s)} disabled={!!busy}>{busy === 'stitch' ? 'Waiting…' : guide.label}</button>
                             : guide?.action === 'taproom'
                             ? <TaproomPanel addr={addr} run={run} busy={busy} />
+                            : guide?.action === 'ttt'
+                            ? <TicTacToe addr={addr} run={run} busy={busy} live={s.active} />
                             : guide?.action === 'wrap'
                             ? <button className="btn small" onClick={() => wrap(s)} disabled={!!busy}>{busy === 'wrap' ? 'Waiting…' : guide.label}</button>
                             : guide?.action === 'enter'
@@ -264,10 +290,21 @@ function MeFor() {
                             <a className="muted small" href={guide.url} target="_blank" rel="noreferrer">or open {s.name} ↗</a>
                           )}
                           {/* One-click stops stamp in the same popup; the rest need Visit after using the app. */}
-                          {(ready?.[s.key] || !['stitch', 'wrap', 'name', 'enter', 'join', 'forecast', 'vote'].includes(guide?.action ?? '')) && (
+                          {(ready?.[s.key] || !['stitch', 'wrap', 'name', 'enter', 'join', 'forecast', 'vote', 'ttt'].includes(guide?.action ?? '')) && (
                             <button className={ready?.[s.key] ? 'btn small' : 'btn ghost small'} onClick={() => visit(s)} disabled={!!busy}>{busy === s.key ? 'Checking…' : 'Visit'}</button>
                           )}
                         </div>
+                      )}
+                      {done && guide?.action === 'ttt' && <div className="row"><TicTacToe addr={addr} run={run} busy={busy} live={s.active} /></div>}
+                      {done && (guide?.action === 'forecast' || guide?.action === 'vote') && (
+                        <details className="again small">
+                          <summary>{guide.action === 'forecast' ? 'Forecast another question' : 'Vote in this round'}</summary>
+                          <div className="row">
+                            {guide.action === 'forecast'
+                              ? <SeerhallPanel busy={!!busy} fallback={guide.url!} again onGo={forecastAgain} />
+                              : <OrgenPanel busy={!!busy} fallback={guide.url!} again load={() => qeval(APP.orgen, 'CurrentRound()')} onGo={voteAgain} />}
+                          </div>
+                        </details>
                       )}
                     </div>
                   )

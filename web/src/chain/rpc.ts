@@ -1,4 +1,4 @@
-import { HEARTH, IS_MAINNET, NFT, NS, PERKS, PERKS2, QUESTS, RPC, levelFor } from './config'
+import { APP, HEARTH, IS_MAINNET, NFT, NS, PERKS, PERKS2, QUESTS, RPC, TTT, levelFor } from './config'
 
 const enc = new TextEncoder()
 const hex = (s: string) => Array.from(enc.encode(s), (b) => b.toString(16).padStart(2, '0')).join('')
@@ -73,7 +73,8 @@ const MAINNET_HOW: Record<string, string> = {
 export const getAllStops = async (): Promise<Stop[]> => JSON.parse(await qevalString(HEARTH, 'StopsJSON()'))
 /** The app stops (quest tasks like taproom-2 are shown under their stop instead). */
 export const getStops = async (): Promise<Stop[]> => {
-  const list: Stop[] = (await getAllStops()).filter((s) => s.checker !== QUESTS)
+  // Harder tiers (taproom-2, tictactoe-3 ...) show under their stop, not as stops of their own.
+  const list: Stop[] = (await getAllStops()).filter((s) => s.checker !== QUESTS && !/-[2-9]$/.test(s.key))
   return IS_MAINNET ? list.map((s) => (MAINNET_HOW[s.key] ? { ...s, how: MAINNET_HOW[s.key] } : s)) : list
 }
 /** Realm Stats() counts every stop ever added; show only the ones switched on. */
@@ -132,6 +133,28 @@ export async function getPerks(): Promise<Perk[] | null> {
 export const hasClaimedPerk = (addr: string, p: Perk) => qevalBool(p.realm, `HasClaimed(${goStr(addr)}, ${p.id})`)
 
 export type QuestProgress = Record<string, { have: number; need: number; stamped: boolean }>
+
+/** Tic-tac-toe: a game's board ("X.O......"), state and move count. */
+export async function tttBoard(id: number): Promise<{ board: string; state: string; moves: number }> {
+  const raw = await qeval(APP.tictactoe, `Board(${id})`)
+  const m = raw.match(/^\("([.XO]{9})" string\)\s*\("([^"]*)" string\)\s*\((\d+) int\)/)
+  if (!m) throw new Error('Could not read the board.')
+  return { board: m[1], state: m[2], moves: Number(m[3]) }
+}
+/** The newest game this wallet started (from the app's home page, which lists the latest 20). */
+export async function tttLatest(addr: string): Promise<number | null> {
+  const md = await qrender(APP.tictactoe, '')
+  for (const line of md.split('\n')) {
+    const m = line.match(/^\| \[(\d+)\]\([^)]*\) \| (g1[a-z0-9]+) \| ([^|]+) \|/)
+    if (m && m[2] === addr) return Number(m[1])
+  }
+  return null
+}
+export type TttStats = { played: number; draws: number; wins: number }
+/** Games our checker has counted for a wallet; null while the checker isn't live. */
+export async function tttStats(addr: string): Promise<TttStats | null> {
+  try { return JSON.parse(await qevalString(TTT, `StatsJSON(address(${goStr(addr)}))`)) } catch { return null }
+}
 /** Every quest's progress for a wallet in one read; null while the quests realm isn't live. */
 export async function questProgress(addr: string): Promise<QuestProgress | null> {
   try {
