@@ -43,6 +43,10 @@ export const NFT = `gno.land/r/${NS}/wanderhat/nft/v1`
 export const PERKS = `gno.land/r/${NS}/wanderhat/perks/v1`
 /** Perks v2 knows levels 1 to 10 (v1 only 1 to 3). New perks go here. */
 export const PERKS2 = `gno.land/r/${NS}/wanderhat/perks/v2`
+/** Perks v2 (levels 1 to 10) isn't deployed yet: new perks go to v1 (levels 1 to 3) until it is. */
+export const PERKS2_ON = false
+export const PERKS_NEW = PERKS2_ON ? PERKS2 : PERKS
+export const PERKS_MAX_LEVEL = PERKS2_ON ? 10 : 3
 /** One checker for every harder "quest" task, and the home of levels 1 to 10. */
 export const QUESTS = `gno.land/r/${NS}/wanderhat/quests/v1`
 

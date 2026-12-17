@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom'
 import { useWallet } from '../wallet'
 import { call } from '../chain/adena'
 import { getGnome, getPerks, hasClaimedPerk, type Perk } from '../chain/rpc'
-import { IS_MAINNET, LEVEL_AT, LEVEL_NAMES, MAX_LEVEL, PERKS2, QUESTS, levelFor, web } from '../chain/config'
+import { IS_MAINNET, LEVEL_AT, LEVEL_NAMES, MAX_LEVEL, PERKS_MAX_LEVEL, PERKS_NEW, QUESTS, levelFor, web } from '../chain/config'
 import { Note, Spinner, gnotText, short, useLoad, useRunner, Toast } from '../components/ui'
 
 const GATE_CODE = `import quests "${QUESTS}"
@@ -40,7 +40,7 @@ export default function Perks() {
     const each = Math.round(Number(f.each || 0) * 1e6), total = Math.round(Number(f.total || 0) * 1e6)
     if (!f.title.trim()) return r.setMsg({ kind: 'error', text: 'Give the perk a title.' })
     if (each > 0 && total < each) return r.setMsg({ kind: 'error', text: 'Put in at least one reward\'s worth of GNOT.' })
-    return r.run('create', () => call(me!, PERKS2, 'CreatePerk', [f.title.trim(), f.link.trim(), f.level, String(each)],
+    return r.run('create', () => call(me!, PERKS_NEW, 'CreatePerk', [f.title.trim(), f.link.trim(), f.level, String(each)],
       { gas: 50_000_000, send: each > 0 ? `${total}ugnot` : '' }), 'Your perk is live. Gnomes at that level can claim it now.')
   }
 
@@ -91,7 +91,7 @@ export default function Perks() {
             <div className="form">
               <label>Title <input value={f.title} maxLength={80} onChange={(e) => setF({ ...f, title: e.target.value })} placeholder="Level 2 bonus from our guild" /></label>
               <label>Link (optional, https://) <input value={f.link} maxLength={200} onChange={(e) => setF({ ...f, link: e.target.value })} placeholder="https://discord.gg/…" /></label>
-              <label>Minimum level <select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })}>{LEVEL_AT.slice(1).map((n, i) => <option key={i + 1} value={String(i + 1)}>{i + 1}: {LEVEL_NAMES[i + 1]} ({n} stamps)</option>)}</select></label>
+              <label>Minimum level <select value={f.level} onChange={(e) => setF({ ...f, level: e.target.value })}>{LEVEL_AT.slice(1, PERKS_MAX_LEVEL + 1).map((n, i) => <option key={i + 1} value={String(i + 1)}>{i + 1}: {LEVEL_NAMES[i + 1]} ({n} stamps)</option>)}</select></label>
               <label>GNOT to each gnome (0 for access only) <input value={f.each} inputMode="decimal" onChange={(e) => setF({ ...f, each: e.target.value })} /></label>
               {Number(f.each) > 0 && <label>GNOT to put in now <input value={f.total} inputMode="decimal" onChange={(e) => setF({ ...f, total: e.target.value })} /></label>}
               <button className="btn" disabled={!!r.busy} onClick={create}>{r.busy === 'create' ? 'Waiting…' : 'Create perk'}</button>
@@ -105,7 +105,7 @@ export default function Perks() {
         <h2 style={{ marginTop: 0 }}>Gate anything by gnome level</h2>
         <p className="muted small">Any Gno.land app can let in only higher-level gnomes with one line. It reads the public <code>LevelOf</code> (levels 0 to 10), so it needs nothing from us.</p>
         <pre className="code">{GATE_CODE}</pre>
-        <p className="muted small">A website or Discord bot can ask the same question over RPC: <code>{`${QUESTS}.LevelOf("<address>")`}</code>. <a href={web(PERKS2)} target="_blank" rel="noreferrer">See perks on gno.land →</a></p>
+        <p className="muted small">A website or Discord bot can ask the same question over RPC: <code>{`${QUESTS}.LevelOf("<address>")`}</code>. <a href={web(PERKS_NEW)} target="_blank" rel="noreferrer">See perks on gno.land →</a></p>
       </section>
     </>
   )
