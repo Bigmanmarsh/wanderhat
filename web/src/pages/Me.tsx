@@ -261,6 +261,17 @@ function MeFor() {
                             <ol>{STEPS[s.key].map((t, i) => <li key={i}>{t}</li>)}<li><b>Come back to this page and press Visit.</b>{guide?.askName ? ' Type your bot\'s name when asked.' : ''} The chain checks the app\'s records and stamps your gnome.</li></ol>
                           </details>
                         )}
+                        {done && guide?.action === 'ttt' && <div className="row"><TicTacToe addr={addr} run={run} busy={busy} live={s.active} /></div>}
+                        {done && (guide?.action === 'forecast' || guide?.action === 'vote') && (
+                          <details className="again small">
+                            <summary>{guide.action === 'forecast' ? 'Forecast another question' : 'Vote in this round'}</summary>
+                            <div className="row">
+                              {guide.action === 'forecast'
+                                ? <SeerhallPanel busy={!!busy} fallback={guide.url!} again onGo={forecastAgain} />
+                                : <OrgenPanel busy={!!busy} fallback={guide.url!} again load={() => qeval(APP.orgen, 'CurrentRound()')} onGo={voteAgain} />}
+                            </div>
+                          </details>
+                        )}
                         {qp && <QuestRows quests={questsOf(s.key)} qp={qp} on={qOn} stamps={g.stamps} busy={busy} onVisit={questVisit} />}
                         </div>
                       </div>
@@ -294,17 +305,6 @@ function MeFor() {
                             <button className={ready?.[s.key] ? 'btn small' : 'btn ghost small'} onClick={() => visit(s)} disabled={!!busy}>{busy === s.key ? 'Checking…' : 'Visit'}</button>
                           )}
                         </div>
-                      )}
-                      {done && guide?.action === 'ttt' && <div className="row"><TicTacToe addr={addr} run={run} busy={busy} live={s.active} /></div>}
-                      {done && (guide?.action === 'forecast' || guide?.action === 'vote') && (
-                        <details className="again small">
-                          <summary>{guide.action === 'forecast' ? 'Forecast another question' : 'Vote in this round'}</summary>
-                          <div className="row">
-                            {guide.action === 'forecast'
-                              ? <SeerhallPanel busy={!!busy} fallback={guide.url!} again onGo={forecastAgain} />
-                              : <OrgenPanel busy={!!busy} fallback={guide.url!} again load={() => qeval(APP.orgen, 'CurrentRound()')} onGo={voteAgain} />}
-                          </div>
-                        </details>
                       )}
                     </div>
                   )
