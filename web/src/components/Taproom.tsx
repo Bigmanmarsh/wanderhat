@@ -89,7 +89,7 @@ export default function TaproomPanel({ addr, run, busy }: {
     const fresh0 = roundId === null
     return run('tap', async () => {
       // Check the wallet first: Adena's own error (InsufficientCoinsError) doesn't say what's missing.
-      const need = fresh0 ? 1_400_000 : 1_150_000
+      const need = fresh0 ? 1_400_000 : 1_250_000
       const acct = await account(addr).catch(() => undefined)
       if (acct && acct.coins < need) throw new Error(`You have ${(acct.coins / 1e6).toFixed(2)} GNOT. ${fresh0 ? 'Starting a room' : 'Joining'} needs about ${(need / 1e6).toFixed(2)} GNOT: the 1 GNOT entry (returned if the round is void), plus the network fee${fresh0 ? ' and a small storage deposit for the new round' : ''}. Add a little GNOT to this wallet and try again.`)
       // Ask the house first, so a refusal (e.g. already played today) costs nothing.

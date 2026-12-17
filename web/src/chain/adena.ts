@@ -84,7 +84,7 @@ export async function callMany(
   const gas = opts.gas ?? 60_000_000
   const res = await a.DoContract({
     messages: steps.map((s) => ({ type: '/vm.m_call', value: { caller, send: s.send ?? '', max_deposit: '', pkg_path: s.pkg, func: s.func, args: s.args } })),
-    memo: 'wanderhat', gasWanted: gas, gasFee: Math.ceil(gas / 500),
+    memo: 'wanderhat', gasWanted: gas, gasFee: Math.ceil(gas / (IS_MAINNET ? 1000 : 500)), // mainnet accepts 1 ugnot per 1000 gas (our deploy scripts pay this)
   })
   if (res.status === 'success') {
     // Adena can report success a moment before the node serves the new state: wait for it.
