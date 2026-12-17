@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { call, callMany } from '../chain/adena'
 import { chainNow, qeval, qevalString, syncChainClock } from '../chain/rpc'
-import { houseApi, houseInfo } from '../chain/house'
+import { account, houseApi, houseInfo } from '../chain/house'
 
 export const TAPROOM = 'gno.land/r/g1vxsg6ht4nklaud70yaszcgkhc9ttancr9nlzzq/taproom/v2'
 
@@ -86,7 +86,12 @@ export default function TaproomPanel({ addr, run, busy }: {
   const join = (roundId: number | null, withHouse = false, room = false) => {
     const p = Number(pick)
     if (!Number.isInteger(p) || p < 0 || p > 100) return run('tap', async () => { throw new Error('Pick a whole number from 0 to 100.') }, '')
+    const fresh0 = roundId === null
     return run('tap', async () => {
+      // Check the wallet first: Adena's own error (InsufficientCoinsError) doesn't say what's missing.
+      const need = fresh0 ? 1_400_000 : 1_150_000
+      const acct = await account(addr).catch(() => undefined)
+      if (acct && acct.coins < need) throw new Error(`You have ${(acct.coins / 1e6).toFixed(2)} GNOT. ${fresh0 ? 'Starting a room' : 'Joining'} needs about ${(need / 1e6).toFixed(2)} GNOT: the 1 GNOT entry (returned if the round is void), plus the network fee${fresh0 ? ' and a small storage deposit for the new round' : ''}. Add a little GNOT to this wallet and try again.`)
       // Ask the house first, so a refusal (e.g. already played today) costs nothing.
       if (withHouse) await houseApi({ action: 'can', player: addr })
       const fresh = roundId === null

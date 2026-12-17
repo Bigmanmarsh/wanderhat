@@ -202,7 +202,7 @@ function MeFor() {
                   const done = g.stamps.includes(s.key)
                   const guide = GUIDES[s.key]
                   return (
-                    <div key={s.key} className={`stop ${done ? 'done' : ''}`}>
+                    <div key={s.key} className={`stop ${done ? 'done' : ''} ${!done && guide?.action === 'taproom' ? 'wide' : ''}`}>
                       <div>
                         <b>{s.name}</b> {done && <span className="check">✓ stamped</span>}
                         <p className="muted small">{guide?.hint ?? s.how}</p>
