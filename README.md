@@ -27,11 +27,12 @@ Every Wanderhat package is deployed on `gnoland-1`, and all of them passed GPAS 
 | The Hearth | [`gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1`](https://gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/v1) |
 | Gnome art (on-chain SVG) | `gno.land/p/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/gnomeart/v0` |
 | Soulbound gnome NFT (GRC721) | `gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/nft/v1` |
-| Stop checkers | `…/wanderhat/stops/usernames/v1`, `…/stops/taproom/v1`, `…/stops/undercroft/v1`, `…/stops/wugnot/v2`, `…/stops/seerhall/v1`, `…/stops/someday/v1`, `…/stops/coblyn/v1`, `…/stops/orgen/v1` |
+| Stop checkers | `…/wanderhat/stops/usernames/v1`, `…/stops/taproom/v1`, `…/stops/undercroft/v1`, `…/stops/wugnot/v2`, `…/stops/seerhall/v1`, `…/stops/someday/v1`, `…/stops/coblyn/v1`, `…/stops/orgen/v1`, `…/stops/rumble/v1` |
+| Gnome perks | `gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/perks/v1` |
 
-**Open stops on mainnet (8):** Gno.land usernames, Taproom, Undercroft, Wrapped GNOT, Seerhall, Someday (time capsules), Coblyn (a GPU mining game) and Orgen (one hero voted on by everyone). Every one of these is another team's live mainnet app; Wanderhat only reads their records.
+**Open stops on mainnet (9):** Gno.land usernames, Taproom, Undercroft, Wrapped GNOT, Seerhall, Someday (time capsules), Coblyn (a GPU mining game), Orgen (one hero voted on by everyone) and Realm Rumble (bots on a ladder; Visit takes your bot's name and the checker confirms you own it and it has played). Every one of these is another team's live mainnet app; Wanderhat only reads their records.
 
-**Ready and waiting (5):** checkers for Hearthstitch, Lantern & Lode, Ironhearth Raid, Realm Rumble and Apprentice are written, tested on Gno v1.9.0 and checked against each app's real testnet records. The deploy script opens each one only after its app is live on mainnet, so no stop ever points at an app that isn't there. Realm Rumble has no per-wallet lookup, so its Visit takes the player's bot name and the checker confirms the signer owns that bot and that it has played a match. On mainnet the site says plainly what costs real GNOT (Taproom entry is 1 GNOT, refunded if a round is void), and the free starter GNOT and the house bot stay testnet-only.
+**Ready and waiting (4):** checkers for Hearthstitch, Lantern & Lode, Ironhearth Raid and Apprentice are written, tested on Gno v1.9.0 and checked against each app's real testnet records. The deploy script opens each one only after its app is live on mainnet, so no stop ever points at an app that isn't there. On mainnet the site says plainly what costs real GNOT (Taproom entry is 1 GNOT, refunded if a round is void), and the free starter GNOT and the house bot stay testnet-only.
 
 **Funded crawl #1:** "First crawl on Gno.land mainnet" (usernames, Wrapped GNOT, Undercroft, Seerhall) holds 6 real GNOT and pays 1 GNOT to each of the first six finishers: [wanderhat.vercel.app/crawls/1](https://wanderhat.vercel.app/crawls/1).
 
