@@ -52,12 +52,16 @@ export default function TaproomPanel({ addr, run, busy }: {
   const [invite, setInvite] = useState<number | null>(inviteParam)
   const [invited, setInvited] = useState<Round | null | 'gone'>(null)
   const [code, setCode] = useState('')
+  const [look, setLook] = useState(0) // bumps on Find room, so the same number is looked up again
+  const inviteRef = useRef<HTMLDivElement>(null)
+  const findRoom = () => { if (code === '') return; setInvited(null); setInvite(Number(code)); setLook((n) => n + 1) }
+  useEffect(() => { if (look > 0 && invited !== null) inviteRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }) }, [invited, look])
   useEffect(() => {
     if (invite === null) { setInvited(null); return }
     let live = true
     getRound(invite).then((r) => live && setInvited(r)).catch(() => live && setInvited('gone'))
     return () => { live = false }
-  }, [invite, seat])
+  }, [invite, seat, look])
   useEffect(() => { houseInfo().then(setHouse) }, [])
   // Switching wallets in Adena changes addr: load that wallet's own sealed pick.
   const [seatOf, setSeatOf] = useState(addr)
@@ -189,12 +193,13 @@ export default function TaproomPanel({ addr, run, busy }: {
           Example: picks 30 and 60 → average 45 → target 30, so 30 wins. Tip: low picks win.
         </p>
         <label>Your pick (0 to 100): <input value={pick} onChange={(e) => setPick(e.target.value)} size={4} inputMode="numeric" /></label>
+        <div ref={inviteRef}>{invite !== null && invited === null && <p className="small muted">Looking up room #{invite}…</p>}
         {invite !== null && invited !== null && (invited === 'gone' || invited.settled || now() >= invited.commitEnd - 15
           ? <p className="small">Room #{invite} is closed for joining. Ask your friend to start a new room and send you the new link.</p>
           : invited.entries.some((e) => e.addr === addr)
             ? <p className="small">You are already in room #{invite}.</p>
             : <p className="small invite"><b>You're invited to room #{invite}</b> ({invited.entries.length} in, closes in {mmss(invited.commitEnd - now())}). Choose your pick, then:{' '}
-                <button className="btn small" disabled={b} onClick={() => join(invite)}>Join room #{invite} (1 GNOT)</button></p>)}
+                <button className="btn small" disabled={b} onClick={() => join(invite)}>Join room #{invite} (1 GNOT)</button></p>)}</div>
         {house && (
           <button className="btn small" disabled={b} onClick={() => join(null, true)}>Play the house gnome now (1 GNOT)</button>
         )}
@@ -207,8 +212,8 @@ export default function TaproomPanel({ addr, run, busy }: {
           <button className={house ? 'btn ghost small' : 'btn small'} disabled={b} onClick={() => { if (!house || confirm('Start a round for REAL players? It only counts if another person joins within 5 minutes and both reveal. (Want to play now? Cancel and press "Play the house gnome now".)')) join(null) }}>Start a round for real players (1 GNOT)</button>
         )}
         <span className="small">Have a room code?{' '}
-          <input value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))} size={6} inputMode="numeric" placeholder="e.g. 42" />{' '}
-          <button className="btn ghost small" disabled={b || code === ''} onClick={() => setInvite(Number(code))}>Find room</button>
+          <input value={code} onChange={(e) => setCode(e.target.value.replace(/[^0-9]/g, ''))} onKeyDown={(e) => { if (e.key === 'Enter') findRoom() }} size={6} inputMode="numeric" placeholder="e.g. 42" />{' '}
+          <button className="btn ghost small" disabled={code === ''} onClick={findRoom}>Find room</button>
         </span>
         {collectBtn}
         <p className="muted small">
