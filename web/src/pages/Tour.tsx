@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { getCrawl, getStops, gardenPage, type Stop } from '../chain/rpc'
 import { GUIDES, IS_MAINNET } from '../chain/config'
 import { GnomeImg, Tier, gnotText, useLoad } from '../components/ui'
+import { Thumb } from '../components/StopPics'
 
 /**
  * A pretend crawl for people without a wallet (and judges in a hurry).
@@ -74,10 +75,10 @@ export default function Tour() {
               const g = GUIDES[s.key]
               return (
                 <div key={s.key} className={`stop ${isDone ? 'done' : ''}`}>
-                  <div>
+                  <div className="stop-main"><Thumb k={s.key} /><div>
                     <b>{s.name}</b> {isDone && <span className="check">✓ stamped · got the {s.item}</span>}
                     <p className="muted small">{isDone ? `The chain checked ${s.name}'s own records.` : g?.hint ?? s.how}</p>
-                  </div>
+                  </div></div>
                   {!isDone && (
                     <button className="btn small" disabled={!!working || phase === 'cracking'} onClick={() => play(s)}>
                       {working === s.key ? 'Checking…' : (g?.label ?? 'Visit')}
@@ -104,7 +105,7 @@ export default function Tour() {
   )
 }
 
-function Egg({ cracking }: { cracking: boolean }) {
+export function Egg({ cracking }: { cracking: boolean }) {
   return (
     <svg className={`tour-egg ${cracking ? 'cracking' : ''}`} viewBox="0 0 200 240" width="220" height="264" aria-label="a gnome egg">
       <defs>

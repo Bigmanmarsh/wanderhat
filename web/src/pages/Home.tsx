@@ -3,6 +3,8 @@ import { getCrawl, getStats, gardenPage, recentActivity } from '../chain/rpc'
 import { useLoad, Spinner, gnotText } from '../components/ui'
 import { IS_MAINNET } from '../chain/config'
 import { useWallet } from '../wallet'
+import { Mosaic } from '../components/StopPics'
+import { Egg } from './Tour'
 
 const TIERS = [
   ['Common', '56.5%'], ['Uncommon', '29.7%'], ['Rare', '8.2%'], ['Epic', '4.3%'], ['Legendary', '1.25%'],
@@ -47,9 +49,9 @@ export default function Home() {
       </section>
 
       <section className="three">
-        <div className="card"><h3>1 · Get an egg</h3><p>Connect the Adena wallet and press one button. Your egg is free.</p></div>
-        <div className="card"><h3>2 · Visit apps</h3><p>{IS_MAINNET ? 'Claim a name, forecast a question, seal a time capsule.' : 'Place a stitch, claim a name, play a round.'} One click each, and every app stamps your gnome.</p></div>
-        <div className="card"><h3>3 · Hatch and win</h3><p>Your first stamp hatches a one-of-a-kind gnome. Finish the crawl and collect your GNOT.</p></div>
+        <div className="card pic-card"><div className="pic egg-pic"><Egg cracking={false} /></div><h3>1 · Get an egg</h3><p>Connect the Adena wallet and press one button. Your egg is free.</p></div>
+        <div className="card pic-card"><div className="pic"><Mosaic keys={IS_MAINNET ? ['usernames', 'seerhall', 'someday', 'coblyn'] : ['hearthstitch', 'usernames', 'taproom', 'seerhall']} /></div><h3>2 · Visit apps</h3><p>{IS_MAINNET ? 'Claim a name, forecast a question, seal a time capsule.' : 'Place a stitch, claim a name, play a round.'} One click each, and every app stamps your gnome.</p></div>
+        <div className="card pic-card"><div className="pic gnome-pic"><img src="/sample-gnome.svg" alt="a hatched gnome" loading="lazy" /></div><h3>3 · Hatch and win</h3><p>Your first stamp hatches a one-of-a-kind gnome. Finish the crawl and collect your GNOT.</p></div>
       </section>
 
       <section className="stats">

@@ -5,6 +5,7 @@ import { call } from '../chain/adena'
 import { crawlCount, crawlFunnel, crawlHasLink, finishedCrawl, getCrawl, getCrawls, getGnome, getStops, hashInvite, linksSupported, newInviteCode, saveInvite, savedInvite, type Crawl, type Stop } from '../chain/rpc'
 import { HEARTH, web } from '../chain/config'
 import { Note, Spinner, gnotText, short, useLoad, useRunner } from '../components/ui'
+import { Mosaic, Thumb } from '../components/StopPics'
 
 // Ready-made routes a community can start from. Only stops that are open are used.
 const TEMPLATES: { name: string; title: string; keys: string[] | 'all' }[] = [
@@ -42,6 +43,7 @@ export function CrawlList() {
         <div className="grid">
           {shown.map((c) => (
             <Link key={c.id} to={`/crawls/${c.id}`} className="card crawl-card">
+              <Mosaic keys={c.stops} />
               <span className="pill">Crawl #{c.id}{c.private ? ' · private' : ''}</span>
               <h3>{c.title}</h3>
               <p className="muted small">{c.stops.map(name).join(' → ')}</p>
@@ -149,8 +151,10 @@ export function CrawlView() {
               const s = stopOf(k), got = !!g?.stamps.includes(k)
               return (
                 <li key={k} className={got ? 'got' : ''}>
+                  <div className="stop-main"><Thumb k={k} /><div>
                   <b>{s?.name ?? k}</b> {got && <span className="check">✓ stamped</span>}
                   {s && <p className="muted small">{s.how}</p>}
+                  </div></div>
                 </li>
               )
             })}
