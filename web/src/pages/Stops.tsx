@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { getStops } from '../chain/rpc'
-import { EFFORT, EFFORT_LABEL, GUIDES, effortRank, web } from '../chain/config'
+import { EFFORT, EFFORT_LABEL, GUIDES, effortRank, shotOf, web } from '../chain/config'
 import { Note, Spinner, useLoad } from '../components/ui'
 
 export default function Stops() {
@@ -13,7 +13,8 @@ export default function Stops() {
       {!stops ? <Spinner /> : (
         <div className="grid">
           {stops.filter((s) => s.active).sort((a, b) => effortRank(a.key) - effortRank(b.key)).map((s) => (
-            <div className="card" key={s.key}>
+            <div className="card stop-card" key={s.key}>
+              {shotOf(s.key) && <a href={GUIDES[s.key]?.url ?? web(s.app)} target="_blank" rel="noreferrer" title={`Open ${s.name}`}><img className="stop-shot" src={shotOf(s.key)!} alt={`What ${s.name} looks like`} loading="lazy" width={640} height={360} /></a>}
               <span className="pill">{s.category}</span>
               <h3>{s.name}</h3>
               {EFFORT[s.key] && <span className={`pill effort ${EFFORT[s.key]}`}>{EFFORT_LABEL[EFFORT[s.key]]}</span>}

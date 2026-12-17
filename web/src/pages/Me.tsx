@@ -4,7 +4,7 @@ import { useWallet } from '../wallet'
 import { call, callMany, type Step } from '../chain/adena'
 import { starterGnot } from '../chain/house'
 import { getCrawls, getGnome, nftOf, getStops, isReady, stitchColor, type Stop } from '../chain/rpc'
-import { EFFORT, EFFORT_LABEL, GUIDES, HEARTH, IS_MAINNET, NFT, STEPS, effortRank, web } from '../chain/config'
+import { EFFORT, EFFORT_LABEL, GUIDES, HEARTH, IS_MAINNET, NFT, STEPS, effortRank, shotOf, web } from '../chain/config'
 import TaproomPanel from '../components/Taproom'
 import { GnomeImg, Note, Spinner, Tier, gnotText, useLoad } from '../components/ui'
 import LevelUp, { LEVEL_NAMES, useLevelUp } from '../components/LevelUp'
@@ -206,7 +206,9 @@ function MeFor() {
                   const guide = GUIDES[s.key]
                   return (
                     <div key={s.key} className={`stop ${done ? 'done' : ''} ${!done && guide?.action === 'taproom' ? 'wide' : ''}`}>
-                      <div>
+                      <div className="stop-main">
+                        {shotOf(s.key) && <img className="stop-thumb" src={shotOf(s.key)!} alt="" loading="lazy" width={128} height={72} />}
+                        <div>
                         <b>{s.name}</b> {done && <span className="check">✓ stamped</span>}
                         {!done && EFFORT[s.key] && <span className={`pill effort ${EFFORT[s.key]}`}>{EFFORT_LABEL[EFFORT[s.key]]}</span>}
                         <p className="muted small">{guide?.hint ?? s.how}</p>
@@ -215,6 +217,7 @@ function MeFor() {
                             <ol>{STEPS[s.key].map((t, i) => <li key={i}>{t}</li>)}<li><b>Come back to this page and press Visit.</b>{guide?.askName ? ' Type your bot\'s name when asked.' : ''} The chain checks the app\'s records and stamps your gnome.</li></ol>
                           </details>
                         )}
+                        </div>
                       </div>
                       {!done && (
                         <div className="row">

@@ -63,6 +63,9 @@ export const EFFORT: Record<string, Effort> = {
   someday: 'medium', coblyn: 'medium', orgen: 'medium', undercroft: 'medium', seerhall: 'medium', lode: 'medium', ironhearth: 'medium', apprentice: 'medium',
   taproom: 'harder', rumble: 'harder', tengen: 'harder', brinewar: 'harder', liarsdice: 'harder',
 }
+/** A real screenshot of each stop's app (web/public/stops/<key>.webp). */
+export const SHOTS = new Set(['usernames', 'taproom', 'undercroft', 'wugnot', 'seerhall', 'orgen', 'hearthstitch', 'someday', 'coblyn', 'rumble', 'lode', 'ironhearth', 'apprentice'])
+export const shotOf = (key: string) => (SHOTS.has(key) ? `/stops/${key}.webp` : null)
 export const EFFORT_LABEL: Record<Effort, string> = { easy: 'Easy · one click here', medium: 'Medium · uses another site', harder: 'Harder · needs a friend or setup' }
 /** Stops shown first within their difficulty (Someday comes right after the one-click stops). */
 const FEATURED = ['someday']
