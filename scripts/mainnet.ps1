@@ -7,6 +7,8 @@
 # Asks for the key password once (never saved or shown).
 # Run:  powershell -ExecutionPolicy Bypass -File C:\hack9\wanderhat\scripts\mainnet.ps1
 
+# Add -WithPerks2 to also deploy perks v2 (its storage deposit is about 2.2 GNOT).
+param([switch]$WithPerks2)
 $ErrorActionPreference = "Stop"
 $env:Path = "C:\Users\USER\sdk\go\bin;C:\Users\USER\go\bin;" + $env:Path
 $Repo    = Split-Path -Parent $PSScriptRoot
@@ -277,7 +279,8 @@ foreach ($s in $NewStops) {
 
 # --- 3. perks v2 (levels 1 to 10): imports the quests realm, so it goes after GPAS has switched that on ---
 $dir, $path, $gas, $dep = $Perks2
-if (-not (Test-OnChain $path) -or ((Get-Gpas $path) -match '(?i)refused|rejected|failed')) {
+if (-not $WithPerks2) { Write-Host "skipping perks v2 (run with -WithPerks2 to deploy it)" -ForegroundColor DarkGray }
+elseif (-not (Test-OnChain $path) -or ((Get-Gpas $path) -match '(?i)refused|rejected|failed')) {
   Wait-Enabled $Quests
   $dst = Join-Path $Stage ($dir -replace '\\', '_')
   if (Test-Path $dst) { Remove-Item -Recurse -Force $dst }
