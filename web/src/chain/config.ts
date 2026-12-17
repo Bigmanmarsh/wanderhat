@@ -64,7 +64,9 @@ export const EFFORT: Record<string, Effort> = {
   taproom: 'harder', rumble: 'harder', tengen: 'harder', brinewar: 'harder', liarsdice: 'harder',
 }
 export const EFFORT_LABEL: Record<Effort, string> = { easy: 'Easy · one click here', medium: 'Medium · uses another site', harder: 'Harder · needs a friend or setup' }
-export const effortRank = (key: string) => ({ easy: 0, medium: 1, harder: 2 }[EFFORT[key] ?? 'medium'])
+/** Stops shown first within their difficulty (Someday comes right after the one-click stops). */
+const FEATURED = ['someday']
+export const effortRank = (key: string) => ({ easy: 0, medium: 1, harder: 2 }[EFFORT[key] ?? 'medium']) - (FEATURED.includes(key) ? 0.5 : 0)
 
 /** Step by step for stops on other sites. The last step is always: come back and press Visit. */
 export const STEPS: Record<string, string[]> = {
