@@ -109,11 +109,11 @@ export type Effort = 'easy' | 'medium' | 'harder'
 /** How hard each stop is for a newcomer: easy = one click here, medium = use another site, harder = needs other players or setup. */
 export const EFFORT: Record<string, Effort> = {
   usernames: 'easy', wugnot: 'easy', tictactoe: 'easy', hearthstitch: 'easy', undercroft: 'easy', seerhall: 'easy', coblyn: 'easy', orgen: 'easy',
-  someday: 'medium', lode: 'medium', ironhearth: 'medium', apprentice: 'medium',
+  someday: 'medium', lode: 'medium', ironhearth: 'medium', apprentice: 'medium', bellcote: 'medium',
   taproom: 'harder', rumble: 'harder', tengen: 'harder', brinewar: 'harder', liarsdice: 'harder',
 }
 /** A real screenshot of each stop's app (web/public/stops/<key>.webp). */
-export const SHOTS = new Set(['usernames', 'taproom', 'undercroft', 'wugnot', 'seerhall', 'orgen', 'hearthstitch', 'someday', 'coblyn', 'rumble', 'lode', 'ironhearth', 'apprentice', 'tictactoe'])
+export const SHOTS = new Set(['usernames', 'taproom', 'undercroft', 'wugnot', 'seerhall', 'orgen', 'hearthstitch', 'someday', 'coblyn', 'rumble', 'lode', 'ironhearth', 'apprentice', 'tictactoe', 'bellcote'])
 export const shotOf = (key: string) => (SHOTS.has(key) ? `/stops/${key}.webp` : null)
 export const EFFORT_LABEL: Record<Effort, string> = { easy: 'Easy · one click here', medium: 'Medium · uses another site', harder: 'Harder · needs a friend or setup' }
 /** Usernames, Wrapped GNOT, Someday and tic-tac-toe lead the list; the rest go easiest first. */
@@ -126,6 +126,7 @@ export const STEPS: Record<string, string[]> = {
   rumble: ['Open Realm Rumble and connect Adena there.', 'Create a no-code bot and give it a name. Remember the name.', 'Play one match with it.'],
   lode: ['Open Lantern & Lode and connect Adena there.', 'Guide your gnome out of today\'s cave before the lantern runs out.'],
   ironhearth: ['Open Ironhearth Raid and connect Adena there.', 'Pick a class and enlist (free apart from the fee).'],
+  bellcote: ['Open Bellcote and start its Telegram bot (or add it to Discord).', 'Tap Set up in the chat and approve in Adena with this same wallet.'],
   apprentice: ['Open Apprentice and connect Adena there.', 'Pass lesson 1: sign the guestbook.'],
 }
 
@@ -160,6 +161,7 @@ export const GUIDES: Record<string, StopGuide> = {
   lode: { label: 'Open Lantern & Lode', url: 'https://lantern-lode.vercel.app', hint: 'A daily cave puzzle. Guide your gnome out of today\'s cave before the lantern runs out of oil, then come back and press Visit.' },
   ironhearth: { label: 'Open Ironhearth Raid', url: 'https://game.woundcare.fun', hint: 'A tavern raid. Pick a class and enlist (free), then come back and press Visit.' },
   apprentice: { label: 'Open Apprentice', url: 'https://apprentice-gno.vercel.app', hint: 'A Gno course where the chain grades your homework. Pass lesson 1 (sign the guestbook, free), then come back and press Visit.' },
+  bellcote: { label: 'Open Bellcote', url: 'https://bellcote.vercel.app', hint: 'Telegram and Discord alerts for Gno.land apps. Link a chat to your wallet (one approval), then come back and press Visit.' },
   rumble: { label: 'Open Realm Rumble', url: 'https://temipaul977-lab.github.io/realm-rumble/', hint: 'A ladder where the players are bots. Build a no-code bot, play one match with it, then come back, press Visit and type your bot\'s name.', askName: 'Type the name of your Realm Rumble bot:' },
   liarsdice: { label: "Open Liar's Dice", url: web('gno.land/r/g1hjjn0nfavfc669syed24yh2wwqvdqz0drqdne4/liarsdice'), hint: 'Bluff with hidden dice at the Gnome Tavern. Finish one game (bring a friend).' },
 }
