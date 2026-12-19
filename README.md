@@ -101,7 +101,7 @@ Every link opens the transaction straight from the mainnet RPC; no explorer or a
 | A perk funded for level-2 gnomes | [block 2348814](https://rpc.gno.land/tx?hash=0xA21284365B6D4DAD1C0DF885303B16B8E1E08C6C7FFCC423DE1C608DF4F97E22) |
 | A harder task stamped by the quests realm (Taproom regular: 34 of 30 points) | [block 2352643](https://rpc.gno.land/tx?hash=0x750C3EFEA425A664283001C2613744ACFF56FE47D715DE1A6082C026C257C00E) |
 
-As of 19 Dec 2026 there are 4 gnomes on mainnet. One is the builder's own, two were started with GNOT we sent, and one belongs to an outside player, Bellcote's builder, who joined without our GNOT. Getting more is our main work after the deadline.
+As of 19 Dec 2026 there are 5 gnomes on mainnet. One is the builder's own, one was started with GNOT we sent, one was funded by the builder of Someday, and two belong to Bellcote's builder, who joined without our GNOT and earned the first Bellcote stamp. Getting more is our main work after the deadline.
 
 ## How judges' criteria map to evidence
 
@@ -257,7 +257,7 @@ All 24 packages pass (65 test functions). Beyond the unit tests:
 - **Starter GNOT caps are best effort.** Only brand-new accounts get it, capped at 25 a day and 2 per IP. The caps live in server memory, so a server restart resets them.
 - **The owner has admin powers.** The owner wallet can pause writes, point a stop at a new checker (`SetChecker`), switch stops on or off, add or remove curators, and mark wallets as ours so they don't count. Curators can also hide spam crawls. The owner cannot stamp from its own wallet, move anyone's GNOT, or take a crawl pool (only the pool's owner can close it). But because `SetChecker` decides which code may stamp, trusting the stamps means trusting the owner's `SetChecker` calls. Those are public transactions anyone can audit, and the next step is moving these powers to a multisig.
 - **The house gnome is a server wallet** (testnet only). Its picks are honest (always 0) and its moves are normal on-chain calls anyone can read, but it is run by us, not by a realm.
-- **Few players yet.** Mainnet has 4 gnomes so far, and only one is an outside player. Wanderhat's whole point is players, so this is the number to watch.
+- **Few players yet.** Mainnet has 5 gnomes so far, and two of them belong to the same person, Bellcote's builder. Wanderhat's whole point is players, so this is the number to watch.
 - **Storage costs are real on mainnet.** Each new stop costs about 0.4 GNOT in storage, and switching on a large realm costs its storage deposit (about 3.9 GNOT for the quests realm), so opening stops is paid for by the deployer.
 - **Testnet.** Onyx keeps an older copy as a free practice mode; mainnet is the real deployment.
 
