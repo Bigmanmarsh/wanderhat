@@ -130,7 +130,7 @@ As of 19 Dec 2026 there are 5 gnomes on mainnet. One is the builder's own, one w
      • stamp → item on your gnome → level → crawl progress → GNOT reward
 ```
 
-- **Join:** `Join()` gives your wallet a free egg (one per wallet). The first 10 wallets to hatch (not counting wallets we mark as ours) become **Founders** and get a crown. That counts wallets, not people.
+- **Join:** `Join()` gives your wallet a free egg (one per wallet). The first 10 wallets to hatch (not counting wallets we mark as ours) become **Founders** and get a golden feather and a rainbow frame. That counts wallets, not people.
 - **Stamp:** each stop has a checker realm. Its `Visit()` must be called from your own wallet (`IsUserCall`), reads the app's own records, and calls `Hearth.Stamp`. The Hearth checks that the caller is *exactly* the registered checker for that stop (`prev.PkgPath()`), and that scripts (MsgRun) can't stamp.
 - **Hatch:** your first stamp hatches the egg. Traits (hat, beard, coat, pet…) are rolled from block data, and rarity runs from Common (56.5%) to Legendary (1.25%).
 - **Level up:** items show on your gnome. The Hearth's own levels come at 3, 7 and 13 stamps; the quests realm extends them to level 10 at 27 stamps, and its harder tasks are stamps too.
