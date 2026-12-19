@@ -43,7 +43,9 @@ Every package is deployed on `gnoland-1` through GPAS and switched on.
 | Gnome perks | [`…/wanderhat/perks/v1`](https://gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/perks/v1) |
 | Stop checkers (10) | `…/stops/usernames/v1`, `…/stops/wugnot/v2`, `…/stops/seerhall/v1`, `…/stops/someday/v1`, `…/stops/orgen/v1`, `…/stops/undercroft/v1`, `…/stops/coblyn/v1`, `…/stops/taproom/v1`, `…/stops/rumble/v1`, `…/stops/tictactoe/v1` |
 
-**35 open stops:** 10 apps, plus 24 harder tasks and the 3 harder tic-tac-toe tiers on top of their base stops. Eight of the ten apps belong to other teams; usernames and wrapped GNOT are Gno.land's own.
+**35 open stops:** 11 apps, plus 24 harder tasks (3 of them tic-tac-toe tiers) on top of their base stops. Nine of the eleven apps belong to other teams; usernames and wrapped GNOT are Gno.land's own.
+
+**First stop built by another team:** on 18 Dec the builder of [Bellcote](https://bellcote.vercel.app) (Telegram and Discord alerts for Gno.land apps) wrote and deployed their own checker, [`gnomestop/v1`](https://gno.land/r/g1vnnne2qlv0uxesvga7tqse7dhen4jt0sra2cp5/gnomestop/v1), and proposed it with `ProposeStop`. We read the deployed source and approved it on 19 Dec at block 2388630. Bellcote can also ping you about Wanderhat's own events, such as a stamp on your stop.
 
 **Ready and waiting (4):** checkers for Hearthstitch, Lantern & Lode, Ironhearth Raid and Apprentice are written and tested on Gno v1.9.0. The deploy script opens each one only after its app is live on mainnet, so no stop ever points at an app that isn't there.
 
@@ -99,13 +101,13 @@ Every link opens the transaction straight from the mainnet RPC; no explorer or a
 | A perk funded for level-2 gnomes | [block 2348814](https://rpc.gno.land/tx?hash=0xA21284365B6D4DAD1C0DF885303B16B8E1E08C6C7FFCC423DE1C608DF4F97E22) |
 | A harder task stamped by the quests realm (Taproom regular: 34 of 30 points) | [block 2352643](https://rpc.gno.land/tx?hash=0x750C3EFEA425A664283001C2613744ACFF56FE47D715DE1A6082C026C257C00E) |
 
-As of 18 Dec 2026 there are 3 gnomes on mainnet. One is the builder's own and the other two were started with GNOT we sent, so real outside players are still to come. Getting them is our main work after the deadline.
+As of 19 Dec 2026 there are 4 gnomes on mainnet. One is the builder's own, two were started with GNOT we sent, and one belongs to an outside player, Bellcote's builder, who joined without our GNOT. Getting more is our main work after the deadline.
 
 ## How judges' criteria map to evidence
 
 | Criterion | Evidence |
 |---|---|
-| **Technical quality (40%)** | A Hearth realm, a reusable art package, 10 checker realms that import other teams' live apps, a quests realm that reads 8 apps for 21 harder tasks (plus 3 tic-tac-toe tiers from its own checker), a soulbound GRC-721 realm and a perks realm, all on mainnet. 65 test functions in 24 packages, including 8 attacks that broke our own v0 ([STRESS-TEST.md](STRESS-TEST.md)). Stamping is guarded by realm identity, not keys. Real mainnet transactions in [Proof on chain](#proof-on-chain-mainnet). |
+| **Technical quality (40%)** | A Hearth realm, a reusable art package, 10 checker realms of our own that import live apps, an 11th written by another team, a quests realm that reads 8 apps for 21 harder tasks (plus 3 tic-tac-toe tiers from its own checker), a soulbound GRC-721 realm and a perks realm, all on mainnet. 65 test functions in 24 packages, including 8 attacks that broke our own v0 ([STRESS-TEST.md](STRESS-TEST.md)). Stamping is guarded by realm identity, not keys. Real mainnet transactions in [Proof on chain](#proof-on-chain-mainnet). |
 | **User appeal (20%)** | [A no-wallet tour](https://wanderhat.vercel.app/tour), one-click stops, 24 harder tasks with progress bars, 10 levels, tic-tac-toe and Rumble to replay, a crawl that pays real GNOT, a live leaderboard and perks. Ten player stories walked on the live site ([BUG-HUNT.md](BUG-HUNT.md)). |
 | **Creativity (20%)** | A passport across *other teams'* apps, checked from their own records with no integration on their side, and a level any app can trust. Gnome art is drawn on chain as SVG and changes as you level. |
 | **Docs and demo (20%)** | This README (2-minute judge path on mainnet, every exported function, gas, honest limits), the [demo video](https://youtu.be/6i_3-YlFby0), and the Gno bugs we hit reported upstream ([gnolang/gno#6594](https://github.com/gnolang/gno/issues/6594), [#6595](https://github.com/gnolang/gno/issues/6595)). |
@@ -161,8 +163,9 @@ As of 18 Dec 2026 there are 3 gnomes on mainnet. One is the builder's own and th
 | Taproom | `r/g1vxsg…/taproom/v2` | you scored in a settled round | 30 and 100 points, two weeks in a row |
 | Realm Rumble | `r/g13lyx…/rumble` | a bot you own has played (Visit takes its name) | win 1, play 10, win 5 |
 | Tic-tac-toe vs AI | `r/g1sxp3…/xorealm/v1/apps/tictactoe` | you finished a game | 3 games, a draw or a win, a win |
+| Bellcote | `r/g1vnnn…/bell/v4` | you made a chat link request on chain (the checker can't see whether the chat was connected) | none |
 
-Seerhall, Someday, Orgen, Undercroft, Coblyn, Taproom and Realm Rumble are other Gnome Tavern entries, so Wanderhat sends real players to fellow builders.
+Seerhall, Someday, Orgen, Undercroft, Coblyn, Taproom, Realm Rumble and Bellcote are other Gnome Tavern entries, so Wanderhat sends real players to fellow builders.
 
 **Nobody has to build for Wanderhat.** Other composable designs (Undercroft's rooms, attestation systems like Barkeep) need each app to be written for them. A Wanderhat checker reads records the app already keeps, so an app becomes a stop without its builder changing a line, even an app that shipped before Wanderhat existed.
 
@@ -254,7 +257,7 @@ All 24 packages pass (65 test functions). Beyond the unit tests:
 - **Starter GNOT caps are best effort.** Only brand-new accounts get it, capped at 25 a day and 2 per IP. The caps live in server memory, so a server restart resets them.
 - **The owner has admin powers.** The owner wallet can pause writes, point a stop at a new checker (`SetChecker`), switch stops on or off, add or remove curators, and mark wallets as ours so they don't count. Curators can also hide spam crawls. The owner cannot stamp from its own wallet, move anyone's GNOT, or take a crawl pool (only the pool's owner can close it). But because `SetChecker` decides which code may stamp, trusting the stamps means trusting the owner's `SetChecker` calls. Those are public transactions anyone can audit, and the next step is moving these powers to a multisig.
 - **The house gnome is a server wallet** (testnet only). Its picks are honest (always 0) and its moves are normal on-chain calls anyone can read, but it is run by us, not by a realm.
-- **Few players yet.** Mainnet has 3 gnomes so far, and none is an outside player who found us alone. Wanderhat's whole point is players, so this is the number to watch.
+- **Few players yet.** Mainnet has 4 gnomes so far, and only one is an outside player. Wanderhat's whole point is players, so this is the number to watch.
 - **Storage costs are real on mainnet.** Each new stop costs about 0.4 GNOT in storage, and switching on a large realm costs its storage deposit (about 3.9 GNOT for the quests realm), so opening stops is paid for by the deployer.
 - **Testnet.** Onyx keeps an older copy as a free practice mode; mainnet is the real deployment.
 
