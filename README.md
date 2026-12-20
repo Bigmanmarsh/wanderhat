@@ -43,9 +43,13 @@ Every package is deployed on `gnoland-1` through GPAS and switched on.
 | Gnome perks | [`…/wanderhat/perks/v1`](https://gno.land/r/g1lqmhwlz3hagn5rdqr8wz2umlqtg4n42r8sasn6/wanderhat/perks/v1) |
 | Stop checkers (10) | `…/stops/usernames/v1`, `…/stops/wugnot/v2`, `…/stops/seerhall/v1`, `…/stops/someday/v1`, `…/stops/orgen/v1`, `…/stops/undercroft/v1`, `…/stops/coblyn/v1`, `…/stops/taproom/v1`, `…/stops/rumble/v1`, `…/stops/tictactoe/v1` |
 
-**35 open stops:** 11 apps, plus 24 harder tasks (3 of them tic-tac-toe tiers) on top of their base stops. Nine of the eleven apps belong to other teams; usernames and wrapped GNOT are Gno.land's own.
+**36 open stops:** 12 apps, plus 24 harder tasks (3 of them tic-tac-toe tiers) on top of their base stops. Ten of the twelve apps belong to other teams; usernames and wrapped GNOT are Gno.land's own.
 
 **First stop built by another team:** on 18 Dec the builder of [Bellcote](https://bellcote.vercel.app) (Telegram and Discord alerts for Gno.land apps) wrote and deployed their own checker, [`gnomestop/v1`](https://gno.land/r/g1vnnne2qlv0uxesvga7tqse7dhen4jt0sra2cp5/gnomestop/v1), and proposed it with `ProposeStop`. We read the deployed source and approved it on 19 Dec at block 2388630. Bellcote can also ping you about Wanderhat's own events, such as a stamp on your stop.
+
+**Second stop opened by another team:** [Day 100](https://first100days.vercel.app) gives a numbered badge for gno.land's first 100 days. We wrote its checker ([`gno/r/stops/day100`](gno/r/stops/day100)); Day 100's builder deployed it under their own name, [`nym-finney001/gnomestop/v1`](https://gno.land/r/nym-finney001/gnomestop/v1), and proposed it. We checked the deployed code matched ours line for line and approved it on 20 Dec at block 2421175.
+
+**Changed since the 18 Dec deadline:** no Wanderhat contract has changed. The only on-chain changes are the two approvals above, which use the `ProposeStop` and `ApproveStop` flow that was already live, plus README and site updates for those stops.
 
 **Ready and waiting (4):** checkers for Hearthstitch, Lantern & Lode, Ironhearth Raid and Apprentice are written and tested on Gno v1.9.0. The deploy script opens each one only after its app is live on mainnet, so no stop ever points at an app that isn't there.
 
@@ -107,7 +111,7 @@ As of 19 Dec 2026 there are 5 gnomes on mainnet. One is the builder's own, one w
 
 | Criterion | Evidence |
 |---|---|
-| **Technical quality (40%)** | A Hearth realm, a reusable art package, 10 checker realms of our own that import live apps, an 11th written by another team, a quests realm that reads 8 apps for 21 harder tasks (plus 3 tic-tac-toe tiers from its own checker), a soulbound GRC-721 realm and a perks realm, all on mainnet. 65 test functions in 24 packages, including 8 attacks that broke our own v0 ([STRESS-TEST.md](STRESS-TEST.md)). Stamping is guarded by realm identity, not keys. Real mainnet transactions in [Proof on chain](#proof-on-chain-mainnet). |
+| **Technical quality (40%)** | A Hearth realm, a reusable art package, 10 checker realms of our own that import live apps, two more opened by other teams (Bellcote wrote its own; Day 100 deployed ours), a quests realm that reads 8 apps for 21 harder tasks (plus 3 tic-tac-toe tiers from its own checker), a soulbound GRC-721 realm and a perks realm, all on mainnet. 65 test functions in 24 packages, including 8 attacks that broke our own v0 ([STRESS-TEST.md](STRESS-TEST.md)). Stamping is guarded by realm identity, not keys. Real mainnet transactions in [Proof on chain](#proof-on-chain-mainnet). |
 | **User appeal (20%)** | [A no-wallet tour](https://wanderhat.vercel.app/tour), one-click stops, 24 harder tasks with progress bars, 10 levels, tic-tac-toe and Rumble to replay, a crawl that pays real GNOT, a live leaderboard and perks. Ten player stories walked on the live site ([BUG-HUNT.md](BUG-HUNT.md)). |
 | **Creativity (20%)** | A passport across *other teams'* apps, checked from their own records with no integration on their side, and a level any app can trust. Gnome art is drawn on chain as SVG and changes as you level. |
 | **Docs and demo (20%)** | This README (2-minute judge path on mainnet, every exported function, gas, honest limits), the [demo video](https://youtu.be/6i_3-YlFby0), and the Gno bugs we hit reported upstream ([gnolang/gno#6594](https://github.com/gnolang/gno/issues/6594), [#6595](https://github.com/gnolang/gno/issues/6595)). |
@@ -164,8 +168,9 @@ As of 19 Dec 2026 there are 5 gnomes on mainnet. One is the builder's own, one w
 | Realm Rumble | `r/g13lyx…/rumble` | a bot you own has played (Visit takes its name) | win 1, play 10, win 5 |
 | Tic-tac-toe vs AI | `r/g1sxp3…/xorealm/v1/apps/tictactoe` | you finished a game | 3 games, a draw or a win, a win |
 | Bellcote | `r/g1vnnn…/bell/v4` | you made a chat link request on chain (the checker can't see whether the chat was connected) | none |
+| Day 100 | `r/nym-finney001/day100` | you hold a Day 100 badge (marked Founding if claimed by 21 Dec) | none |
 
-Seerhall, Someday, Orgen, Undercroft, Coblyn, Taproom, Realm Rumble and Bellcote are other Gnome Tavern entries, so Wanderhat sends real players to fellow builders.
+Seerhall, Someday, Orgen, Undercroft, Coblyn, Taproom, Realm Rumble, Bellcote and Day 100 are other Gnome Tavern entries, so Wanderhat sends real players to fellow builders.
 
 **Nobody has to build for Wanderhat.** Other composable designs (Undercroft's rooms, attestation systems like Barkeep) need each app to be written for them. A Wanderhat checker reads records the app already keeps, so an app becomes a stop without its builder changing a line, even an app that shipped before Wanderhat existed.
 

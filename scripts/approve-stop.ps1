@@ -7,6 +7,7 @@ $GnoHome = "C:\Users\USER\AppData\Local\Packages\Claude_pzs8sxrjxfjjc\LocalCache
 if (-not (Test-Path "$GnoHome\data")) { $GnoHome = Join-Path $env:APPDATA "gno" }
 $pw = [string](Get-Clipboard -Raw)
 $pw = $pw.Trim()
+if ($pw -match '^gnokey password[^:]*:\s*(.+)$') { $pw = $Matches[1].Trim() }   # whole line copied from the secrets file: keep only the password
 if (-not $pw) { Write-Host "Nothing is copied. Copy only the password in Notepad (Ctrl+C), then run this again." -ForegroundColor Yellow; exit 1 }
 if ($pw -match "[\r\n]") { $pw = $null; Write-Host "You copied more than one line. Copy only the password, then run this again." -ForegroundColor Yellow; exit 1 }
 $psi = New-Object System.Diagnostics.ProcessStartInfo
